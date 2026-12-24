@@ -1,0 +1,165 @@
+"use client";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, Play, Plus, ShoppingBasket } from "lucide-react";
+import type { Recipe } from "@/server/recipes";
+import { RecipeImage } from "@/components/recipe-image";
+import { Meta } from "@/components/recipe-card";
+import { DietMark } from "@/components/ui/diet-mark";
+import { Stepper } from "@/components/ui/stepper";
+import { Button, IconButton, ButtonLink } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
+import { useToast } from "@/components/ui/toast";
+import { addRecipeToList, newCollection, toggleInCollection, toggleSave } from "@/app/actions";
+import { dietLabel, scaleIngredient } from "@/lib/recipe-utils";
+
+type Col = { id: string; name: string; has: boolean };
+const SHOW = 6;
+
+export function RecipeView({ recipe, signedIn, saved: savedInit, collections: colsInit }: { recipe: Recipe; signedIn: boolean; saved: boolean; collections: Col[] }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [servings, setServings] = useState(recipe.servings);
+  const [all, setAll] = useState(false);
+  const [saved, setSaved] = useState(savedInit);
+  const [cols, setCols] = useState(colsInit);
+  const [sheet, setSheet] = useState<null | "login" | "collections">(null);
+  const [newName, setNewName] = useState("");
+  const [pending, start] = useTransition();
+  const f = servings / (recipe.servings || 1);
+  const ready = recipe.detailLevel === "full" && recipe.steps.length > 0;
+  const list = all ? recipe.ingredients : recipe.ingredients.slice(0, SHOW);
+  const here = `/recipes/${recipe.id}`;
+
+  function onSave() {
+    if (!signedIn) return setSheet("login");
+    const next = !saved;
+    setSaved(next);
+    start(async () => {
+      const r = await toggleSave(recipe.id, next);
+      if (!r.ok) { setSaved(!next); toast("Couldn’t save. Try again."); return; }
+      toast(next ? "Saved" : "Removed from Saved", next ? { label: "Add to collection", onClick: () => setSheet("collections") } : undefined);
+    });
+  }
+
+  function onList() {
+    if (!signedIn) return setSheet("login");
+    start(async () => {
+      const r = await addRecipeToList(recipe.id, servings);
+      if (r.ok) toast(`Added ${r.count} items to your grocery list`, { label: "View", onClick: () => router.push("/grocery") });
+      else toast("Couldn’t add to the list. Try again.");
+    });
+  }
+
+  return (
+    <div className="mx-auto max-w-xl pb-32">
+      <div className="relative">
+        <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-64 w-full sm:h-80 sm:rounded-b-card" />
+        <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
+          <IconButton label="Back" tone="float" onClick={() => (history.length > 1 ? router.back() : router.push("/home"))}><ArrowLeft size={24} /></IconButton>
+          <IconButton label={saved ? "Saved, tap to remove" : "Save recipe"} aria-pressed={saved} tone="float" onClick={onSave} disabled={pending}>
+            {saved ? <BookmarkCheck size={24} className="text-leaf" fill="currentColor" stroke="white" /> : <Bookmark size={24} />}
+          </IconButton>
+        </div>
+      </div>
+
+      <div className="px-5 pt-5">
+        <p className="flex items-center gap-2 text-sm text-mute"><DietMark diet={recipe.diet} size={16} />{dietLabel[recipe.diet]}{recipe.cuisine ? `, ${recipe.cuisine}` : ""}</p>
+        <h1 className="mt-1.5 text-3xl">{recipe.title}</h1>
+        <div className="mt-2"><Meta size="base" minutes={recipe.timeMinutes} difficulty={recipe.difficulty} extra={ready ? `${recipe.steps.length} steps` : undefined} /></div>
+        {recipe.description && <p className="mt-3 text-base text-mute">{recipe.description}</p>}
+
+        {!ready ? (
+          <p className="mt-8 rounded-ctl bg-surface p-4 text-base">The full recipe isn’t ready yet. Check your connection and open it again in a moment.</p>
+        ) : (
+          <>
+            <section className="mt-8" aria-labelledby="ing-h">
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="ing-h" className="text-xl">Ingredients</h2>
+                <div className="flex items-center gap-3"><span className="text-base text-mute">Servings</span><Stepper label="Servings" value={servings} onChange={setServings} /></div>
+              </div>
+              {servings !== recipe.servings && <p className="mt-1 text-right text-sm text-mute">Recipe is written for {recipe.servings}</p>}
+              <ul className="mt-2">
+                {list.map((ing, n) => (
+                  <li key={n} className="flex min-h-12 items-center justify-between gap-4 border-b border-surface py-2 text-base">
+                    <span>{ing.item}</span><b className="shrink-0 text-right font-bold tabular">{scaleIngredient(ing, f)}</b>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-1 flex items-center justify-between">
+                {recipe.ingredients.length > SHOW ? (
+                  <button onClick={() => setAll(!all)} aria-expanded={all} className="-ml-1 inline-flex min-h-12 items-center gap-1.5 px-1 text-base font-semibold text-leaf">
+                    {all ? "Show fewer" : `Show ${recipe.ingredients.length - SHOW} more`}<ChevronDown size={20} className={all ? "rotate-180" : ""} aria-hidden />
+                  </button>
+                ) : <span />}
+                <button onClick={onList} disabled={pending} className="inline-flex min-h-12 items-center gap-2 px-1 text-base font-semibold text-leaf">
+                  <ShoppingBasket size={20} aria-hidden />Add to grocery list
+                </button>
+              </div>
+            </section>
+
+            <details className="group mt-6 border-t border-surface">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold">
+                Read all {recipe.steps.length} steps first<ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <ol className="space-y-4 pb-4">
+                {recipe.steps.map((s, n) => (
+                  <li key={n} className="flex gap-3 text-base"><span className="w-6 shrink-0 font-bold text-leaf tabular">{n + 1}</span><span>{s.text}</span></li>
+                ))}
+              </ol>
+              {recipe.tips.length > 0 && <p className="mb-4 rounded-ctl bg-leaf-tint p-4 text-base"><b>Tip: </b>{recipe.tips[0]}</p>}
+            </details>
+
+            {recipe.nutrition && (
+              <details className="group border-t border-surface">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold">
+                  Nutrition per serving<ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <dl className="grid grid-cols-4 gap-2 pb-4 text-center">
+                  {([["Calories", recipe.nutrition.calories, "kcal"], ["Protein", recipe.nutrition.protein, "g"], ["Carbs", recipe.nutrition.carbs, "g"], ["Fat", recipe.nutrition.fat, "g"]] as const).map(([k, v, u]) => (
+                    <div key={k} className="rounded-ctl bg-surface px-1 py-3"><dt className="text-cap text-mute">{k}</dt><dd className="text-lg font-bold tabular">{Math.round(v)}<span className="text-cap font-medium text-mute"> {u}</span></dd></div>
+                  ))}
+                </dl>
+                <p className="pb-4 text-cap text-mute">Estimates, not medical advice.</p>
+              </details>
+            )}
+            {recipe.imageCredit && <p className="mt-4 text-cap text-mute">{recipe.imageCredit}</p>}
+          </>
+        )}
+      </div>
+
+      {ready && (
+        <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-5 pt-3 backdrop-blur">
+          <div className="mx-auto max-w-xl"><ButtonLink href={`${here}/cook?servings=${servings}`} full icon={<Play size={20} fill="currentColor" />}>Start cooking</ButtonLink></div>
+        </div>
+      )}
+
+      <Sheet open={sheet === "login"} onClose={() => setSheet(null)} title="Sign in to keep this">
+        <p className="text-base text-mute">Sign in to save recipes and build your grocery list. You can still cook without signing in.</p>
+        <ButtonLink href={`/login?next=${encodeURIComponent(here)}`} full className="mt-6">Sign in</ButtonLink>
+      </Sheet>
+
+      <Sheet open={sheet === "collections"} onClose={() => setSheet(null)} title="Add to a collection">
+        <ul className="divide-y divide-surface">
+          {cols.map((c) => (
+            <li key={c.id}>
+              <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 text-base">
+                {c.name}
+                <input type="checkbox" checked={c.has} className="size-6 accent-[#0f6b45]"
+                  onChange={(e) => { const v = e.target.checked; setCols(cols.map((x) => (x.id === c.id ? { ...x, has: v } : x))); start(async () => { await toggleInCollection(c.id, recipe.id, v); }); }} />
+              </label>
+            </li>
+          ))}
+        </ul>
+        <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); const name = newName; start(async () => { const r = await newCollection(name, recipe.id); if (r.ok) { setCols([...cols, { id: String(r.id), name, has: true }]); setNewName(""); } else toast(r.error ?? "Couldn’t create it"); }); }}>
+          <label htmlFor="newcol" className="sr-only">New collection name</label>
+          <input id="newcol" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New collection, like Sunday lunch"
+            className="h-12 min-w-0 flex-1 rounded-ctl border-2 border-control px-4 text-base outline-none focus:border-leaf" />
+          <Button type="submit" size="md" variant="secondary" aria-label="Create collection" disabled={!newName.trim()}><Plus size={22} /></Button>
+        </form>
+        <Link href="/saved" className="mt-4 inline-flex min-h-12 items-center text-base font-semibold text-leaf">Go to Saved</Link>
+      </Sheet>
+    </div>
+  );
+}

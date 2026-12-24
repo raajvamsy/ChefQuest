@@ -1,0 +1,25 @@
+import { notFound, redirect } from "next/navigation";
+import { getRecipe } from "@/server/recipes";
+import { getUser } from "@/server/auth";
+import { getDb, schema } from "@/server/db";
+import { and, eq } from "drizzle-orm";
+import { CookMode } from "./cook-mode";
+
+export const metadata = { title: "Cooking" };
+
+export default async function CookPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ servings?: string; resume?: string }> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  const recipe = await getRecipe(id);
+  if (!recipe) notFound();
+  if (recipe.detailLevel !== "full" || !recipe.steps.length) redirect(`/recipes/${id}`);
+  const user = await getUser();
+  let resume: { id: string; step: number; servings: number } | null = null;
+  if (user && sp.resume) {
+    const db = await getDb();
+    const [s] = await db.select().from(schema.cookSessions).where(and(eq(schema.cookSessions.id, sp.resume), eq(schema.cookSessions.userId, user.id))).limit(1);
+    if (s && s.status === "cooking") resume = { id: s.id, step: s.currentStep, servings: s.servings };
+  }
+  const servings = resume?.servings ?? Math.min(20, Math.max(1, Number(sp.servings) || recipe.servings));
+  return <CookMode recipe={recipe} servings={servings} resume={resume} signedIn={Boolean(user)} />;
+}

@@ -82,7 +82,7 @@ export const SEED: Seed[] = [
     title: "Tomato pappu",
     description: "Andhra-style toor dal cooked with tomatoes and finished with a mustard and curry leaf tadka.",
     cuisine: "Andhra", diet: "veg", timeMinutes: 35, difficulty: "Easy", servings: 3,
-    imageUrl: null, imageQuery: "dal tadka bowl",
+    imageUrl: px(30203314, "pexels-photo-30203314/free-photo-of-delicious-indian-dal-tadka-in-brass-bowl.jpeg"), imageCredit: "Photo from Pexels", imageQuery: "dal tadka bowl",
     ingredients: [
       i("Toor dal, washed", 0.75, "cup", "Grains & flours"),
       i("Tomatoes, chopped", 3, "medium", "Vegetables & fruit"),
@@ -165,7 +165,7 @@ export const SEED: Seed[] = [
     title: "Andhra chicken curry",
     description: "A spicy, deep red curry with curry leaves and a fresh ground masala. Best with plain rice.",
     cuisine: "Andhra", diet: "non-veg", timeMinutes: 55, difficulty: "Medium", servings: 4,
-    imageUrl: px(28674660, "pexels-photo-28674660/free-photo-of-delicious-indian-chicken-biryani-with-spicy-curry.jpeg"),
+    imageUrl: px(29684985, "pexels-photo-29684985/free-photo-of-spicy-chicken-curry-in-traditional-kadai.jpeg"),
     imageCredit: "Photo from Pexels",
     ingredients: [
       i("Chicken, curry cut", 500, "g", "Meat & fish"),
@@ -199,7 +199,7 @@ export const SEED: Seed[] = [
     title: "Kanda poha",
     description: "Light flattened rice with onions, peanuts and curry leaves, finished with lemon.",
     cuisine: "Maharashtrian", diet: "veg", timeMinutes: 20, difficulty: "Easy", servings: 2,
-    imageUrl: null, imageQuery: "poha breakfast",
+    imageUrl: px(36715858, "pexels-photo-36715858/free-photo-of-traditional-indian-poha-with-lemon-wedge.jpeg"), imageCredit: "Photo from Pexels", imageQuery: "poha breakfast",
     ingredients: [
       i("Thick poha", 1.5, "cups", "Grains & flours"),
       i("Onion, chopped", 1, "medium", "Vegetables & fruit"),
@@ -229,7 +229,7 @@ export const SEED: Seed[] = [
     title: "Vegetable pulao",
     description: "Fragrant basmati rice cooked with whole spices and mixed vegetables in one pot.",
     cuisine: "North Indian", diet: "veg", timeMinutes: 35, difficulty: "Easy", servings: 3,
-    imageUrl: px(9738983), imageCredit: "Photo from Pexels",
+    imageUrl: px(35552983, "pexels-photo-35552983/free-photo-of-delicious-homemade-pea-pulao-in-glass-bowl.jpeg"), imageCredit: "Photo from Pexels",
     ingredients: [
       i("Basmati rice, soaked 20 minutes", 1, "cup", "Grains & flours"),
       i("Mixed vegetables (carrot, beans, peas)", 1.5, "cups", "Vegetables & fruit"),
@@ -259,6 +259,15 @@ export const SEED: Seed[] = [
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function seedRecipes(db: PgDatabase<any, any>) {
   const rows = SEED.map((r) => ({ ...r, source: "seed" as const, detailLevel: "full" as const }));
-  await db.insert(recipes).values(rows).onConflictDoNothing({ target: recipes.id });
-  await db.execute(sql`select 1`);
+  // Starter recipes are kept in step with this file; recipes made by AI are never touched.
+  await db.insert(recipes).values(rows).onConflictDoUpdate({
+    target: recipes.id,
+    where: sql`${recipes.source} = 'seed'`,
+    set: {
+      title: sql`excluded.title`, description: sql`excluded.description`, cuisine: sql`excluded.cuisine`, diet: sql`excluded.diet`,
+      timeMinutes: sql`excluded.time_minutes`, difficulty: sql`excluded.difficulty`, servings: sql`excluded.servings`,
+      ingredients: sql`excluded.ingredients`, steps: sql`excluded.steps`, equipment: sql`excluded.equipment`, tips: sql`excluded.tips`,
+      nutrition: sql`excluded.nutrition`, imageUrl: sql`excluded.image_url`, imageCredit: sql`excluded.image_credit`, imageQuery: sql`excluded.image_query`,
+    },
+  });
 }

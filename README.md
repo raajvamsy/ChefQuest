@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ChefQuest
 
-## Getting Started
+Cook any dish, one step at a time. Say a dish or what's in your fridge, and ChefQuest gives you a recipe that fits how you eat, scales it to your servings, runs the timers while you cook and can check your progress from a photo.
 
-First, run the development server:
+## What's inside
+
+- **Next.js 16** (App Router, server actions), React 19, Tailwind 4, TypeScript
+- **Postgres through Drizzle ORM.** Locally it runs PGlite (Postgres in-process, files in `.data/`), so there is nothing to install. Set `DATABASE_URL` and the same code talks to Neon, Supabase or any Postgres.
+- **AI on the server only.** Groq (Qwen 3 32B) first, Gemini 2.5 Flash as fallback. Keys never reach the browser.
+- **Google sign-in** with database sessions. Guests can browse, search and cook; saving and the grocery list need an account.
+- **PWA**: installable, with a small service worker.
+
+## Run it locally
 
 ```bash
+npm install
+cp .env.example .env.local   # optional, everything works without keys
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The first start creates the local database and adds 8 starter recipes. Without Google keys, the sign-in page shows a "test cook" button so you can try the signed-in screens.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Without this key | What happens |
+| --- | --- |
+| `GROQ_API_KEY` / `GEMINI_API_KEY` | Search only finds the starter recipes, and the photo check is off |
+| `PEXELS_API_KEY` | New AI recipes show a pattern instead of a photo |
+| `GOOGLE_CLIENT_ID` / `SECRET` | Only the test cook sign-in works (dev only) |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database
 
-## Learn More
+- Schema: `src/server/db/schema.ts`. Migrations: `drizzle/`.
+- After changing the schema: `npm run db:generate`, then commit the new file in `drizzle/`.
+- Locally, migrations and seed run on startup. With `DATABASE_URL` set, `npm run build` runs them first (`src/server/db/migrate.ts`).
 
-To learn more about Next.js, take a look at the following resources:
+## Deploy to Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Create a Postgres database (Neon's free tier works) and copy its connection string.
+2. In the Vercel project, set `DATABASE_URL`, the AI keys, `PEXELS_API_KEY` and the Google keys.
+3. In Google Cloud, add `https://<your-domain>/api/auth/callback/google` as a redirect URI.
+4. Deploy. The build migrates and seeds the database.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Without `DATABASE_URL`, a Vercel deployment falls back to PGlite in `/tmp`, which is wiped whenever the function restarts. That's fine for a quick preview, not for real users.
 
-## Deploy on Vercel
+## Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`dev`, `build`, `start`, `lint`, `typecheck`, `db:generate`, `db:migrate`.
