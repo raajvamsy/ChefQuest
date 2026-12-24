@@ -8,6 +8,7 @@ import { getRecipe } from "@/server/recipes";
 import { setGuestPrefs } from "@/server/prefs";
 import { ephemeralDb, getDb, schema } from "@/server/db";
 import { LANG_CODES } from "@/lib/languages";
+import { photoStorageReady } from "@/server/storage";
 
 type Result = { ok: true; [k: string]: unknown } | { ok: false; needsLogin?: boolean; error?: string };
 const needLogin: Result = { ok: false, needsLogin: true };
@@ -138,6 +139,7 @@ export async function deleteMyAccount() {
 /** Saves a photo of a dish they cooked. The browser has already shrunk it. */
 export async function uploadDishPhoto(form: FormData): Promise<Result> {
   const u = await getUser(); if (!u) return needLogin;
+  if (!photoStorageReady()) return { ok: false, error: "Saving dish photos isn’t set up on this site yet." };
   const file = form.get("photo");
   const recipeId = String(form.get("recipeId") ?? "");
   if (!(file instanceof File) || !recipeId) return { ok: false, error: "Choose a photo first" };

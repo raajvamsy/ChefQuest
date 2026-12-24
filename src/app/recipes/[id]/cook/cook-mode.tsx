@@ -40,7 +40,7 @@ async function shrink(file: File): Promise<string> {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recipe; servings: number; resume: { id: string; step: number } | null; signedIn: boolean }) {
+export function CookMode({ recipe, servings, resume, signedIn, photosEnabled = true }: { recipe: Recipe; servings: number; resume: { id: string; step: number } | null; signedIn: boolean; photosEnabled?: boolean }) {
   const router = useRouter();
   const toast = useToast();
   const total = recipe.steps.length;
@@ -347,7 +347,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                     <div className="mt-5 flex justify-center"><Stepper label="Servings eaten" value={eaten} onChange={setEaten} max={servings} /></div>
                   </>
                 ) : <p className="mt-3 text-base text-mute">Nice work. Sign in next time to keep a history of what you cook.</p>}
-                <DishPhotoPicker recipeId={recipe.id} signedIn={signedIn} />
+                <DishPhotoPicker recipeId={recipe.id} signedIn={signedIn} enabled={photosEnabled} />
               </section>
             )}
           </main>

@@ -5,6 +5,7 @@ import { getPrefs } from "@/server/prefs";
 import { localizeRecipe } from "@/server/translations";
 import { ephemeralDb, getDb, schema } from "@/server/db";
 import { RestoreRecipe } from "@/components/restore-recipe";
+import { photoStorageReady } from "@/server/storage";
 import { and, eq } from "drizzle-orm";
 import { CookMode } from "./cook-mode";
 
@@ -25,5 +26,5 @@ export default async function CookPage({ params, searchParams }: { params: Promi
     if (s && s.status === "cooking") resume = { id: s.id, step: s.currentStep, servings: s.servings };
   }
   const servings = resume?.servings ?? Math.min(20, Math.max(1, Number(sp.servings) || recipe.servings));
-  return <CookMode recipe={recipe} servings={servings} resume={resume} signedIn={Boolean(user)} />;
+  return <CookMode recipe={recipe} servings={servings} resume={resume} signedIn={Boolean(user)} photosEnabled={photoStorageReady()} />;
 }

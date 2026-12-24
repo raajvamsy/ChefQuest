@@ -23,13 +23,14 @@ async function shrink(file: File): Promise<{ blob: Blob; width: number; height: 
 }
 
 /** "Add a photo of your dish" on the finish screen. Saved photos go to My dishes in Profile. */
-export function DishPhotoPicker({ recipeId, signedIn }: { recipeId: string; signedIn: boolean }) {
+export function DishPhotoPicker({ recipeId, signedIn, enabled = true }: { recipeId: string; signedIn: boolean; enabled?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saved" | "error">("idle");
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
 
+  if (!enabled) return null;
   if (!signedIn) {
     return (
       <div className="mx-auto mt-8 max-w-sm rounded-card border-2 border-dashed border-line p-5 text-base">

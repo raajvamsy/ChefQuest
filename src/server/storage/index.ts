@@ -34,6 +34,9 @@ class DiskStore implements Store {
   }
 }
 
+/** False on Vercel until a lasting store (Supabase Storage or Vercel Blob) is added, since /tmp is wiped. */
+export const photoStorageReady = () => !process.env.VERCEL || Boolean(process.env.UPLOADS_DIR);
+
 let store: Store | null = null;
 export function getStore(): Store {
   if (!store) {

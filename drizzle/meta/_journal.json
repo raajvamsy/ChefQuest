@@ -36,6 +36,13 @@
       "when": 1798141017457,
       "tag": "0004_languages",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798143352200,
+      "tag": "0005_row_level_security",
+      "breakpoints": true
     }
   ]
 }

@@ -25,7 +25,8 @@ async function createDb(): Promise<DB> {
   if (url) {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
-    const client = postgres(url, { prepare: false, max: 5 });
+    // prepare: false because Supabase's transaction pooler does not keep prepared statements.
+    const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 15 });
     return drizzle(client, { schema }) as unknown as DB;
   }
   const { PGlite } = await import("@electric-sql/pglite");
