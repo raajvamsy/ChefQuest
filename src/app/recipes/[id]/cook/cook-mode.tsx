@@ -187,7 +187,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
     <div className="min-h-dvh bg-bg text-ink">
       <div className="mx-auto flex min-h-dvh max-w-xl flex-col lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:px-8 lg:pt-8">
         <aside className="relative lg:sticky lg:top-8">
-          <RecipeImage src={recipe.imageUrl} alt="" title={recipe.title} className="h-44 w-full lg:h-56 lg:rounded-card lg:shadow-card" priority />
+          <RecipeImage src={recipe.imageUrl} alt="" title={recipe.imageQuery || recipe.title} className="h-44 w-full lg:h-56 lg:rounded-card lg:shadow-card" priority />
           <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between lg:top-3 lg:inset-x-3">
             <IconButton label="Stop cooking" tone="float" onClick={() => setSheet("exit")}><X size={24} /></IconButton>
             <IconButton label="All ingredients" tone="float" onClick={() => setSheet("ingredients")} className="lg:hidden"><List size={24} /></IconButton>

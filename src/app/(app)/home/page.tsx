@@ -55,12 +55,14 @@ export default async function Home() {
         <p className="mt-6 text-sm font-semibold text-mute">Or find a dish by name</p>
         <div className="mt-2"><SearchBox locale={langInfo(prefs.language).locale} /></div>
 
-        <Link href="/onboarding?edit=1" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-mute hover:text-ink">
+        <div className="mt-2 flex flex-wrap items-center gap-x-6">
+        <Link href="/onboarding?edit=1" className="inline-flex min-h-11 items-center gap-2 text-sm text-mute hover:text-ink">
           {prefs.diet ? <DietMark diet={prefs.diet} size={16} /> : null}
           {prefs.diet ? dietLine[prefs.diet] : "Set what you eat"}
           <span className="font-semibold text-leaf">Change</span>
         </Link>
-        <div><LanguagePicker value={prefs.language} /></div>
+        <LanguagePicker value={prefs.language} />
+        </div>
       </div>
 
       {tonight && (

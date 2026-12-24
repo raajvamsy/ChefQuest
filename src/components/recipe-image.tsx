@@ -26,7 +26,7 @@ const LOOK: Record<DishType, { icon: LucideIcon; bg: string; fg: string; label: 
  * The dish's photo. With none (no Pexels key yet, or nothing found), a card drawn for the kind of dish,
  * in its own colour, so no recipe ever shows a blank grey box.
  */
-export function RecipeImage({ src, alt, title, className = "", priority }: { src?: string | null; alt: string; title?: string; className?: string; priority?: boolean }) {
+export function RecipeImage({ src, alt, title, className = "", priority, small }: { src?: string | null; alt: string; title?: string; className?: string; priority?: boolean; small?: boolean }) {
   if (!src) {
     const look = LOOK[dishType(title ?? alt ?? "")];
     const Icon = look.icon;
@@ -36,10 +36,12 @@ export function RecipeImage({ src, alt, title, className = "", priority }: { src
           <defs><pattern id="cq-dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="currentColor" /></pattern></defs>
           <rect width="100%" height="100%" fill="url(#cq-dots)" />
         </svg>
-        <span className="relative flex flex-col items-center gap-2">
-          <span className="grid size-16 place-items-center rounded-full bg-white/80 shadow-[0_4px_14px_-6px_rgb(39_45_47/0.25)]"><Icon size={30} strokeWidth={1.8} aria-hidden /></span>
-          {look.label && <span className="text-cap font-semibold">{look.label}</span>}
-        </span>
+        {small ? <Icon size={28} strokeWidth={1.8} className="relative" aria-hidden /> : (
+          <span className="relative flex flex-col items-center gap-2">
+            <span className="grid size-16 place-items-center rounded-full bg-white/80 shadow-[0_4px_14px_-6px_rgb(39_45_47/0.25)]"><Icon size={30} strokeWidth={1.8} aria-hidden /></span>
+            {look.label && <span className="text-cap font-semibold">{look.label}</span>}
+          </span>
+        )}
       </div>
     );
   }

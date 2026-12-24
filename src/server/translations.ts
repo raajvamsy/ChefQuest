@@ -10,7 +10,7 @@ import type { Recipe } from "./recipes";
  * stored next to the English row, made the first time anyone asks for that language, then reused.
  * If the AI is busy, the English words are shown.
  */
-export async function localizeCards<T extends { id: string; title: string; description: string }>(cards: T[], lang: Lang): Promise<T[]> {
+export async function localizeCards<T extends { id: string; title: string; description: string }>(cards: T[], lang: Lang): Promise<(T & { titleEn?: string })[]> {
   if (lang === "en" || !cards.length) return cards;
   const db = await getDb();
   const ids = cards.map((c) => c.id);
@@ -30,7 +30,8 @@ export async function localizeCards<T extends { id: string; title: string; descr
   }
   return cards.map((c) => {
     const t = byId.get(c.id);
-    return t ? { ...c, title: t.title, description: t.description } : c;
+    // titleEn keeps the English name, which picks the drawn card for the kind of dish.
+    return t ? { ...c, title: t.title, description: t.description, titleEn: c.title } : c;
   });
 }
 
