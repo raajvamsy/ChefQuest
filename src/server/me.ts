@@ -2,6 +2,8 @@ import "server-only";
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import type { Recipe } from "./recipes";
+import { randomUUID } from "crypto";
+import { getStore, sniffImage } from "./storage";
 
 const r = schema.recipes;
 const card = { id: r.id, title: r.title, description: r.description, cuisine: r.cuisine, diet: r.diet, timeMinutes: r.timeMinutes, difficulty: r.difficulty, imageUrl: r.imageUrl };
@@ -189,5 +191,52 @@ export async function updateProfile(userId: string, p: Partial<Pick<typeof schem
 
 export async function deleteAccount(userId: string) {
   const db = await getDb();
+  const photos = await db.select({ key: schema.dishPhotos.storageKey }).from(schema.dishPhotos).where(eq(schema.dishPhotos.userId, userId));
+  await Promise.all(photos.map((p) => getStore().remove(p.key)));
   await db.delete(schema.users).where(eq(schema.users.id, userId));
+}
+
+// ---------- photos of dishes they cooked ----------
+export const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+
+export async function addDishPhoto(userId: string, recipeId: string, bytes: Uint8Array, size: { width?: number; height?: number }) {
+  const type = sniffImage(bytes);
+  if (!type) return { error: "That file isn’t a photo. Try a JPG, PNG or WebP picture." } as const;
+  if (bytes.byteLength > MAX_PHOTO_BYTES) return { error: "That photo is too large. Try a smaller one." } as const;
+  const db = await getDb();
+  const [recipe] = await db.select({ id: schema.recipes.id }).from(schema.recipes).where(eq(schema.recipes.id, recipeId)).limit(1);
+  if (!recipe) return { error: "Recipe not found" } as const;
+  const key = `dishes/${userId}/${randomUUID()}.${type.split("/")[1]}`;
+  await getStore().put(key, bytes, type);
+  const [row] = await db.insert(schema.dishPhotos).values({
+    userId, recipeId, storageKey: key, contentType: type,
+    width: size.width && size.width < 10000 ? Math.round(size.width) : null,
+    height: size.height && size.height < 10000 ? Math.round(size.height) : null,
+  }).returning({ id: schema.dishPhotos.id });
+  return { id: row.id } as const;
+}
+
+export async function dishPhotos(userId: string, limit = 200) {
+  const db = await getDb();
+  return db.select({
+    id: schema.dishPhotos.id, createdAt: schema.dishPhotos.createdAt, width: schema.dishPhotos.width, height: schema.dishPhotos.height,
+    recipeId: schema.recipes.id, title: schema.recipes.title,
+  }).from(schema.dishPhotos).innerJoin(schema.recipes, eq(schema.recipes.id, schema.dishPhotos.recipeId))
+    .where(eq(schema.dishPhotos.userId, userId)).orderBy(desc(schema.dishPhotos.createdAt)).limit(limit);
+}
+
+/** The photo file, only for the person who took it. */
+export async function dishPhotoFile(userId: string, id: string) {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.dishPhotos).where(and(eq(schema.dishPhotos.id, id), eq(schema.dishPhotos.userId, userId))).limit(1);
+  if (!row) return null;
+  const bytes = await getStore().get(row.storageKey);
+  return bytes ? { bytes, contentType: row.contentType } : null;
+}
+
+export async function deleteDishPhoto(userId: string, id: string) {
+  const db = await getDb();
+  const [row] = await db.delete(schema.dishPhotos).where(and(eq(schema.dishPhotos.id, id), eq(schema.dishPhotos.userId, userId))).returning();
+  if (row) await getStore().remove(row.storageKey);
+  return Boolean(row);
 }

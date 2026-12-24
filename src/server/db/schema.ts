@@ -145,3 +145,23 @@ export const mealLogs = pgTable("meal_logs", {
   fat: real("fat").notNull().default(0),
   cookedAt: timestamp("cooked_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("meal_logs_user_idx").on(t.userId)]);
+
+/** Pexels searches already made, shared by everyone. An empty url means nothing was found. */
+export const photoCache = pgTable("photo_cache", {
+  query: text("query").primaryKey(),
+  url: text("url").notNull(),
+  credit: text("credit").notNull().default(""),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Photos people take of what they cooked. Private to them. */
+export const dishPhotos = pgTable("dish_photos", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipeId: text("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  storageKey: text("storage_key").notNull(),
+  contentType: text("content_type").notNull(),
+  width: integer("width"),
+  height: integer("height"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("dish_photos_user_idx").on(t.userId, t.createdAt)]);

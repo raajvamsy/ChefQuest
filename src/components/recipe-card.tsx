@@ -22,7 +22,7 @@ export function Meta({ minutes, difficulty, extra, size = "sm" }: { minutes: num
 export function FeatureCard({ r }: { r: Card }) {
   return (
     <Link href={`/recipes/${r.id}`} className="group block overflow-hidden rounded-card bg-white shadow-card focus-visible:outline-offset-4">
-      <RecipeImage src={r.imageUrl} alt="" className="h-52 w-full transition-transform duration-300 group-hover:scale-[1.02]" />
+      <RecipeImage src={r.imageUrl} alt="" title={r.title} className="h-52 w-full transition-transform duration-300 group-hover:scale-[1.02]" />
       <div className="p-4">
         <div className="flex items-start gap-2">
           <h3 className="flex-1 text-xl">{r.title}</h3>
@@ -38,7 +38,7 @@ export function FeatureCard({ r }: { r: Card }) {
 export function RecipeRow({ r }: { r: Card }) {
   return (
     <Link href={`/recipes/${r.id}`} className="flex min-h-24 items-center gap-3.5 rounded-tile bg-white p-2.5 pr-3 shadow-card hover:shadow-pop">
-      <RecipeImage src={r.imageUrl} alt="" className="size-20 shrink-0 rounded-ctl" />
+      <RecipeImage src={r.imageUrl} alt="" title={r.title} className="size-20 shrink-0 rounded-ctl" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <h3 className="flex-1 text-lg leading-snug">{r.title}</h3>

@@ -131,3 +131,27 @@ export async function deleteMyAccount() {
   await destroySession();
   redirect("/");
 }
+
+/** Saves a photo of a dish they cooked. The browser has already shrunk it. */
+export async function uploadDishPhoto(form: FormData): Promise<Result> {
+  const u = await getUser(); if (!u) return needLogin;
+  const file = form.get("photo");
+  const recipeId = String(form.get("recipeId") ?? "");
+  if (!(file instanceof File) || !recipeId) return { ok: false, error: "Choose a photo first" };
+  if (file.size > me.MAX_PHOTO_BYTES) return { ok: false, error: "That photo is too large. Try a smaller one." };
+  const res = await me.addDishPhoto(u.id, recipeId, new Uint8Array(await file.arrayBuffer()), {
+    width: Number(form.get("width")) || undefined, height: Number(form.get("height")) || undefined,
+  });
+  if ("error" in res) return { ok: false, error: res.error };
+  revalidatePath("/profile");
+  revalidatePath("/profile/dishes");
+  return { ok: true, id: res.id };
+}
+
+export async function removeDishPhoto(id: string): Promise<Result> {
+  const u = await getUser(); if (!u) return needLogin;
+  await me.deleteDishPhoto(u.id, id);
+  revalidatePath("/profile");
+  revalidatePath("/profile/dishes");
+  return { ok: true };
+}

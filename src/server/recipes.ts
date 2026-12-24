@@ -136,7 +136,7 @@ export async function getRecipe(id: string): Promise<Recipe | null> {
     }
   }
   if (!row.imageUrl) {
-    const p = await findPhoto(row.imageQuery || row.title);
+    const p = await findPhoto(row.title, row.imageQuery);
     if (p) Object.assign(patch, { imageUrl: p.url, imageCredit: p.credit });
   }
   if (Object.keys(patch).length) {

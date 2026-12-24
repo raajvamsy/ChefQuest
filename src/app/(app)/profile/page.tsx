@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ChevronRight, History, LogIn, UtensilsCrossed } from "lucide-react";
+import { Camera, ChevronRight, History, LogIn, UtensilsCrossed } from "lucide-react";
 import { getUser } from "@/server/auth";
 import { getPrefs } from "@/server/prefs";
-import { cookHistory, nutritionWeek } from "@/server/me";
+import { cookHistory, dishPhotos, nutritionWeek } from "@/server/me";
 import { DietMark } from "@/components/ui/diet-mark";
 import { ButtonLink } from "@/components/ui/button";
 import { dietLabel } from "@/lib/recipe-utils";
@@ -13,7 +13,7 @@ const skillLabel = { new: "New to cooking", home: "Cooks at home often", confide
 
 export default async function Profile() {
   const [user, prefs] = await Promise.all([getUser(), getPrefs()]);
-  const [week, history] = user ? await Promise.all([nutritionWeek(user.id), cookHistory(user.id)]) : [null, []];
+  const [week, history, photos] = user ? await Promise.all([nutritionWeek(user.id), cookHistory(user.id), dishPhotos(user.id, 4)]) : [null, [], []];
 
   return (
     <div className="pt-4 lg:max-w-3xl lg:pt-8">
@@ -39,6 +39,23 @@ export default async function Profile() {
               <p className="mt-2 text-cap text-mute">From the servings you logged when you finished cooking. Estimates only.</p>
             </>
           ) : <p className="mt-1 text-base text-mute">Finish a recipe in cooking mode and it shows up here.</p>}
+        </section>
+      )}
+
+      {user && (
+        <section className="mt-8" aria-labelledby="dishes">
+          <div className="flex items-center justify-between"><h2 id="dishes" className="text-xl">My dishes</h2>
+            {photos.length > 0 && <Link href="/profile/dishes" className="inline-flex min-h-12 items-center gap-1 text-base font-semibold text-leaf">See all<ChevronRight size={18} aria-hidden /></Link>}</div>
+          {photos.length ? (
+            <ul className="mt-2 grid grid-cols-4 gap-2">
+              {photos.map((p) => (
+                <li key={p.id}><Link href="/profile/dishes" className="block overflow-hidden rounded-tile">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/dish-photos/${p.id}`} alt={p.title} loading="lazy" className="aspect-square w-full bg-surface object-cover" />
+                </Link></li>
+              ))}
+            </ul>
+          ) : <p className="mt-1 flex items-center gap-2 text-base text-mute"><Camera size={18} aria-hidden />Add a photo when you finish cooking, and your dishes collect here.</p>}
         </section>
       )}
 

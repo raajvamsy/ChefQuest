@@ -23,7 +23,7 @@ Open http://localhost:3000. The first start creates the local database and adds 
 | Without this key | What happens |
 | --- | --- |
 | `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | Search only finds recipes already saved, and the photo check is off (needs Gemini) |
-| `PEXELS_API_KEY` | New AI recipes show a pattern instead of a photo |
+| `PEXELS_API_KEY` | Recipes show a drawn card for their kind of dish instead of a photo |
 | `GOOGLE_CLIENT_ID` / `SECRET` | Only the test cook sign-in works (dev only) |
 
 ## How AI answers are reused
@@ -36,6 +36,11 @@ Every AI answer is saved in Postgres and shared by all users, so the free tiers 
 - **Limits:** a provider that says "too many requests" sits out until it is ready, and the next one is tried. When all are busy, people see saved dishes and a "try again in a minute" note. Each person can make `AI_DAILY_CAP_USER` (signed in) or `AI_DAILY_CAP_GUEST` new AI requests a day; cached answers don't count.
 
 The shared cache only lasts on Vercel with a real database (`DATABASE_URL`). Without it, each server start begins empty.
+
+## Photos
+
+- **Recipe photos:** Pexels by dish name, then by kind of dish (curry, dosa, biryani). Every search is saved in `photo_cache` and the photo is saved on the recipe, so each dish is looked up once for everyone. With nothing found, a card is drawn in the dish's colour with an icon for its kind (`src/components/recipe-image.tsx`).
+- **Photos of dishes people cook:** added on the finish screen of cooking mode, shrunk in the browser (long side 1600px, JPEG), checked by their first bytes, 3 MB at most. They show in Profile, under My dishes, and only the person who took them can open them. Files go through `src/server/storage`, which writes to local disk today.
 
 ## Database
 

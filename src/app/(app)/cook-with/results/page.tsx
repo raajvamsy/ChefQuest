@@ -50,7 +50,7 @@ function Loading({ n }: { n: number }) {
 function IdeaCard({ r, need }: { r: PantryCard; need?: boolean }) {
   return (
     <Link href={`/recipes/${r.id}`} className="group flex flex-col overflow-hidden rounded-card bg-white shadow-card hover:shadow-pop">
-      <RecipeImage src={r.imageUrl} alt="" className="h-40 w-full" />
+      <RecipeImage src={r.imageUrl} alt="" title={r.title} className="h-40 w-full" />
       <div className="flex flex-1 flex-col p-4">
         <div className="flex items-start gap-2">
           <h3 className="flex-1 text-lg leading-snug">{r.title}</h3>
