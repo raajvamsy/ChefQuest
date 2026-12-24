@@ -114,9 +114,12 @@ export async function correctQuery(raw: string): Promise<string> {
 }
 
 // ---------- search ----------
+/** Some models answer in all lower case; titles and sentences should start with a capital. */
+const sentence = (v: string) => v.trim().replace(/^./, (c) => c.toUpperCase());
+
 const Summary = z.object({
-  title: z.string().min(2),
-  description: z.string().default(""),
+  title: z.string().min(2).transform(sentence),
+  description: z.string().default("").transform(sentence),
   cuisine: z.string().default(""),
   diet: z.enum(["veg", "egg", "non-veg"]).catch("veg"),
   timeMinutes: z.coerce.number().int().min(1).max(600).catch(30),
