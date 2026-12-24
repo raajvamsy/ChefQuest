@@ -34,11 +34,49 @@ class DiskStore implements Store {
   }
 }
 
-/** False on Vercel until a lasting store (Supabase Storage or Vercel Blob) is added, since /tmp is wiped. */
-export const photoStorageReady = () => !process.env.VERCEL || Boolean(process.env.UPLOADS_DIR);
+/** False on Vercel until a Vercel Blob store is connected, since /tmp there is wiped. */
+export const photoStorageReady = () => !process.env.VERCEL || Boolean(process.env.UPLOADS_DIR || process.env.BLOB_READ_WRITE_TOKEN);
+
+/**
+ * Vercel Blob, used when BLOB_READ_WRITE_TOKEN is set (connecting a Blob store to the Vercel project adds it).
+ * Photos are stored as private blobs and only ever reach people through the app's own photo route,
+ * which checks who is asking. If the store was created as public, the same paths are used with a
+ * random part in each name, and they are still only shown through that route.
+ */
+class BlobStore implements Store {
+  private access: "private" | "public" = process.env.BLOB_ACCESS === "public" ? "public" : "private";
+  async put(key: string, bytes: Uint8Array, contentType: string) {
+    const { put } = await import("@vercel/blob");
+    const opts = { contentType, addRandomSuffix: false, cacheControlMaxAge: 31536000 } as const;
+    try {
+      await put(key, Buffer.from(bytes), { ...opts, access: this.access });
+    } catch (e) {
+      // A public store refuses private blobs: switch once and try again.
+      if (this.access === "private" && /public|access/i.test(String(e))) {
+        this.access = "public";
+        await put(key, Buffer.from(bytes), { ...opts, access: "public" });
+      } else throw e;
+    }
+  }
+  async get(key: string) {
+    const { get } = await import("@vercel/blob");
+    for (const access of [this.access, this.access === "private" ? "public" : "private"] as const) {
+      try {
+        const r = await get(key, { access });
+        if (r && r.statusCode === 200) return new Uint8Array(await new Response(r.stream).arrayBuffer());
+      } catch {}
+    }
+    return null;
+  }
+  async remove(key: string) {
+    const { del } = await import("@vercel/blob");
+    try { await del(key); } catch {}
+  }
+}
 
 let store: Store | null = null;
 export function getStore(): Store {
+  if (!store && process.env.BLOB_READ_WRITE_TOKEN) store = new BlobStore();
   if (!store) {
     const root = process.env.UPLOADS_DIR || (process.env.VERCEL ? "/tmp/chefquest-uploads" : path.join(process.cwd(), ".data", "uploads"));
     store = new DiskStore(path.resolve(root));

@@ -206,6 +206,7 @@ export async function addDishPhoto(userId: string, recipeId: string, bytes: Uint
   const db = await getDb();
   const [recipe] = await db.select({ id: schema.recipes.id }).from(schema.recipes).where(eq(schema.recipes.id, recipeId)).limit(1);
   if (!recipe) return { error: "Recipe not found" } as const;
+  // A random name per photo, so a path can never be guessed even in a public store.
   const key = `dishes/${userId}/${randomUUID()}.${type.split("/")[1]}`;
   await getStore().put(key, bytes, type);
   const [row] = await db.insert(schema.dishPhotos).values({
