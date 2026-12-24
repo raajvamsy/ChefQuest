@@ -22,9 +22,20 @@ Open http://localhost:3000. The first start creates the local database and adds 
 
 | Without this key | What happens |
 | --- | --- |
-| `GROQ_API_KEY` / `GEMINI_API_KEY` | Search only finds the starter recipes, and the photo check is off |
+| `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | Search only finds recipes already saved, and the photo check is off (needs Gemini) |
 | `PEXELS_API_KEY` | New AI recipes show a pattern instead of a photo |
 | `GOOGLE_CLIENT_ID` / `SECRET` | Only the test cook sign-in works (dev only) |
+
+## How AI answers are reused
+
+Every AI answer is saved in Postgres and shared by all users, so the free tiers go a long way.
+
+- **Search by dish name:** exact saved search, then a saved search spelled almost the same (letter-pair similarity of 0.6 or more, so "pachi pullusu" finds "pachi pulusu"), then recipes already in the library, then AI. The AI also returns the corrected spelling, which is saved as its own key.
+- **Cook with what I have:** the picks become one key (`src/lib/pantry-key.ts`): local names are merged (dahi and curd, aloo and potato), lists are sorted, and the time is rounded up to 15, 30, 45 or 60 minutes. Before calling the AI, any dish made earlier for anyone is reused if this person has every ingredient and utensil it needs and it fits their time. The AI is asked only for the dishes still missing.
+- **Recipe steps:** written once, the first time anyone opens a recipe, then shared. Dish ids come from the title, diet and ingredients used, so the same dish is never written twice.
+- **Limits:** a provider that says "too many requests" sits out until it is ready, and the next one is tried. When all are busy, people see saved dishes and a "try again in a minute" note. Each person can make `AI_DAILY_CAP_USER` (signed in) or `AI_DAILY_CAP_GUEST` new AI requests a day; cached answers don't count.
+
+The shared cache only lasts on Vercel with a real database (`DATABASE_URL`). Without it, each server start begins empty.
 
 ## Database
 

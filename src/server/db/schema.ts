@@ -72,12 +72,24 @@ export const recipes = pgTable("recipes", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("recipes_title_idx").on(t.title)]);
 
+/** Shared by every user: one row per normalised search or ingredient combination. */
 export const searchCache = pgTable("search_cache", {
   key: text("key").primaryKey(),
   recipeIds: jsonb("recipe_ids").$type<string[]>().notNull(),
   correctedQuery: text("corrected_query"),
+  kind: text("kind").notNull().default("search"),
+  diets: text("diets").notNull().default(""),
+  hits: integer("hits").notNull().default(0),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+}, (t) => [index("search_cache_kind_diets").on(t.kind, t.diets)]);
+
+/** New AI requests per person per day, to keep within the free limits. */
+export const aiUsage = pgTable("ai_usage", {
+  actor: text("actor").notNull(),
+  day: text("day").notNull(),
+  count: integer("count").notNull().default(0),
+}, (t) => [primaryKey({ columns: [t.actor, t.day] })]);
 
 export const saves = pgTable("saves", {
   userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),

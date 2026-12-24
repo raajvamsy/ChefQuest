@@ -81,11 +81,22 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
           <div className="text-base">
             <b className="block">New recipe ideas aren’t switched on yet</b>
             <span className="text-mute">ChefQuest needs its AI service to write recipes for exactly what you have.{res.saved.length ? " Meanwhile, these ready-made recipes use some of your ingredients." : ""}</span>
-            {showSetup && <span className="mt-2 block text-sm text-mute">Setup: add <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink">GROQ_API_KEY</code> or <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink">GEMINI_API_KEY</code> to the Vercel project’s environment variables, then redeploy.</span>}
+            {showSetup && <span className="mt-2 block text-sm text-mute">Setup: add <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink">GROQ_API_KEY</code>, <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink">GEMINI_API_KEY</code> or <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-ink">OPENROUTER_API_KEY</code> to the Vercel project’s environment variables, then redeploy.</span>}
           </div>
         </div>
       )}
       {res.failed && <p className="mt-6 rounded-tile bg-surface p-4 text-base">I couldn’t think of dishes just now. Try again in a moment, or change your ingredients.</p>}
+      {res.busy && (
+        <p className="mt-6 rounded-tile bg-surface p-4 text-base">
+          {res.ideas.length ? "Lots of people are cooking right now, so these are dishes other cooks found with similar ingredients. " : "Lots of people are cooking right now, so I can’t think up new dishes. "}
+          Try again in a minute for fresh ideas.
+        </p>
+      )}
+      {res.capped && (
+        <p className="mt-6 rounded-tile bg-surface p-4 text-base">
+          You’ve asked for a lot of new dishes today. {res.ideas.length ? "These come from what other cooks found with similar ingredients. " : ""}Fresh ideas are back tomorrow.
+        </p>
+      )}
 
       {res.ideas.length > 0 && (
         <section className="mt-6" aria-labelledby="ideas">
@@ -101,7 +112,7 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
         </section>
       )}
 
-      {!res.ideas.length && !res.saved.length && !res.aiMissing && !res.failed && (
+      {!res.ideas.length && !res.saved.length && !res.aiMissing && !res.failed && !res.busy && !res.capped && (
         <EmptyState icon={<SearchX size={28} />} title="No dishes fit all of that" body="Try adding a few more ingredients or another utensil." action={<ButtonLink href="/cook-with" full>Change what you have</ButtonLink>} />
       )}
     </>

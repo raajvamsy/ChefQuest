@@ -44,13 +44,17 @@ async function Results({ q, ingredients }: { q: string; ingredients: string[] })
   const recipes = await withPhotos(res.recipes);
 
   if (!recipes.length) {
-    if (res.aiMissing || res.failed) {
+    if (res.aiMissing || res.failed || res.busy || res.capped) {
       const db = await getDb();
       const fallback = await withPhotos(await db.select().from(schema.recipes)
         .where(and(eq(schema.recipes.detailLevel, "full"), inArray(schema.recipes.diet, allowedDiets(prefs.diet)))).limit(8));
       return (
         <div className="mt-6">
-          <p className="rounded-ctl bg-surface p-4 text-base">Searching for new dishes isn’t working right now. These recipes are ready to cook.</p>
+          <p className="rounded-ctl bg-surface p-4 text-base">{res.busy
+            ? "Lots of people are cooking right now, so I can’t look up new dishes. Try again in a minute. These recipes are ready to cook."
+            : res.capped
+              ? "You’ve looked up a lot of new dishes today. New ones are back tomorrow. These recipes are ready to cook."
+              : "Searching for new dishes isn’t working right now. These recipes are ready to cook."}</p>
           <ul className="mt-4 grid gap-3 lg:grid-cols-2">{fallback.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
         </div>
       );

@@ -3,14 +3,23 @@ import { z } from "zod";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { Diet } from "../db/schema";
 
-const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_URL = `${process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1"}/chat/completions`;
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const groqKey = () => process.env.GROQ_API_KEY ?? "";
 const geminiKey = () => process.env.GEMINI_API_KEY ?? "";
-const GROQ_MODEL = process.env.GROQ_TEXT_MODEL || "qwen/qwen3-32b";
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const openrouterKey = () => process.env.OPENROUTER_API_KEY ?? "";
+const GROQ_MODEL = process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-20b";
+const GEMINI_TEXT_MODEL = process.env.GEMINI_TEXT_MODEL || "gemini-2.5-flash-lite";
+const GEMINI_VISION_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
 
-export const aiAvailable = () => Boolean(groqKey() || geminiKey());
+export const aiAvailable = () => Boolean(groqKey() || geminiKey() || openrouterKey());
 export const visionAvailable = () => Boolean(geminiKey());
+
+/** Every free provider was busy or out of quota. The app shows "try again soon" for this. */
+export class AiBusyError extends Error {
+  constructor(public retryAfterSec: number) { super("All AI providers are busy"); }
+}
 
 function extractJson(text: string): string {
   const t = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
@@ -23,56 +32,85 @@ function extractJson(text: string): string {
   return end > start ? t.slice(start, end + 1) : t;
 }
 
-async function groqJson(prompt: string, model = GROQ_MODEL, maxTokens?: number): Promise<unknown> {
-  const res = await fetch(GROQ_URL, {
+class RateLimited extends Error { constructor(public waitSec: number) { super("rate limited"); } }
+
+// Providers that said "too many requests" sit out until this time (per server instance).
+const coolUntil = new Map<string, number>();
+const cooling = (name: string) => (coolUntil.get(name) ?? 0) > Date.now();
+const retryAfter = (res: Response, fallback: number) => {
+  const h = Number(res.headers.get("retry-after"));
+  return Number.isFinite(h) && h > 0 ? Math.min(h, 3600) : fallback;
+};
+
+async function openAiCompatible(url: string, key: string, model: string, prompt: string, maxTokens?: number, extraHeaders: Record<string, string> = {}): Promise<unknown> {
+  const res = await fetch(url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${groqKey()}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...extraHeaders },
     body: JSON.stringify({
-      model, temperature: 0.4, max_tokens: maxTokens,
+      model, temperature: 0.4, max_tokens: maxTokens, response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Return strictly valid JSON only, with no markdown." },
         { role: "user", content: prompt },
       ],
     }),
+    signal: AbortSignal.timeout(45_000),
   });
-  if (!res.ok) throw new Error(`Groq ${res.status}`);
+  if (res.status === 429 || res.status === 503) throw new RateLimited(retryAfter(res, 60));
+  if (!res.ok) throw new Error(`${url} ${res.status}`);
   const data = await res.json();
   return JSON.parse(extractJson(String(data?.choices?.[0]?.message?.content ?? "")));
 }
 
-async function geminiJson(prompt: string, image?: { data: string; mimeType: string }): Promise<unknown> {
-  const model = new GoogleGenerativeAI(geminiKey()).getGenerativeModel({
-    model: GEMINI_MODEL, generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
+async function geminiJson(prompt: string, image?: { data: string; mimeType: string }, model = image ? GEMINI_VISION_MODEL : GEMINI_TEXT_MODEL): Promise<unknown> {
+  const m = new GoogleGenerativeAI(geminiKey()).getGenerativeModel({
+    model, generationConfig: { responseMimeType: "application/json", temperature: 0.4 },
   });
   const parts = image ? [{ text: prompt }, { inlineData: image }] : [{ text: prompt }];
-  const r = await model.generateContent(parts);
-  return JSON.parse(extractJson(r.response.text()));
+  try {
+    const r = await m.generateContent(parts);
+    return JSON.parse(extractJson(r.response.text()));
+  } catch (e) {
+    const msg = String(e);
+    if (/429|quota|exhausted|rate/i.test(msg)) throw new RateLimited(60);
+    throw e;
+  }
 }
 
-/** Groq first (fast, cheap), Gemini as fallback. */
+const providers: { name: string; ok: () => boolean; run: (p: string) => Promise<unknown> }[] = [
+  { name: "groq", ok: () => !!groqKey(), run: (p) => openAiCompatible(GROQ_URL, groqKey(), GROQ_MODEL, p) },
+  { name: "gemini", ok: () => !!geminiKey(), run: (p) => geminiJson(p) },
+  { name: "openrouter", ok: () => !!openrouterKey(), run: (p) => openAiCompatible(OPENROUTER_URL, openrouterKey(), OPENROUTER_MODEL, p, undefined, { "X-Title": "ChefQuest" }) },
+];
+
+/** Tries each free provider in turn. A provider that is rate limited sits out for a while. */
 async function json(prompt: string): Promise<unknown> {
-  if (groqKey()) {
-    try { return await groqJson(prompt); } catch (e) { if (!geminiKey()) throw e; }
+  let lastError: unknown = null;
+  let shortestWait = 300;
+  let tried = 0;
+  for (const p of providers) {
+    if (!p.ok()) continue;
+    if (cooling(p.name)) { shortestWait = Math.min(shortestWait, Math.ceil(((coolUntil.get(p.name) ?? 0) - Date.now()) / 1000)); continue; }
+    tried++;
+    try {
+      return await p.run(prompt);
+    } catch (e) {
+      lastError = e;
+      if (e instanceof RateLimited) { coolUntil.set(p.name, Date.now() + e.waitSec * 1000); shortestWait = Math.min(shortestWait, e.waitSec); }
+      console.error(`[ai] ${p.name} failed`, e instanceof Error ? e.message : e);
+    }
   }
-  if (geminiKey()) return geminiJson(prompt);
-  throw new Error("No AI key configured");
+  if (!aiAvailable()) throw new Error("No AI key configured");
+  if (!tried || lastError instanceof RateLimited) throw new AiBusyError(shortestWait);
+  throw lastError ?? new Error("AI failed");
 }
 
 const dietWords = (d?: Diet | null) =>
   d === "veg" ? "strictly vegetarian (no meat, fish or eggs)" : d === "egg" ? "vegetarian, eggs allowed, no meat or fish" : null;
 
 // ---------- spell correction ----------
+/** Spelling is fixed inside the search call itself, so this costs no extra AI request. */
 export async function correctQuery(raw: string): Promise<string> {
-  if (!groqKey() || raw.trim().length < 3) return raw;
-  try {
-    const out = (await groqJson(
-      `Fix typos and transliteration errors in this food search, keeping the dish the person meant. Reply {"corrected":"..."}. Examples: "pachi oulusu"->"pachi pulusu", "chiken currry"->"chicken curry", "biryaani"->"biryani". Query: ${JSON.stringify(raw)}`,
-      "llama-3.1-8b-instant", 60,
-    )) as { corrected?: string };
-    return out?.corrected?.trim() || raw;
-  } catch {
-    return raw;
-  }
+  return raw;
 }
 
 // ---------- search ----------
@@ -97,10 +135,12 @@ ${ingredients.length ? `The cook has: ${ingredients.join(", ")}. Prefer recipes 
 If the query names a specific dish, the first result must be that exact dish made the traditional way, then close variations.
 For drinks or breads, give recipes for making that item itself.
 Write plain, friendly English. Titles in sentence case, no emoji.
-Return {"recipes":[{"title":"","description":"one sentence on why it is good","cuisine":"e.g. Andhra","diet":"veg|egg|non-veg","timeMinutes":30,"difficulty":"Easy|Medium|Hard","imageQuery":"2-4 English words to find a photo of the finished dish"}]}`;
-  const raw = (await json(prompt)) as { recipes?: unknown[] } | unknown[];
+If the query looks misspelt, also return "corrected" with the dish name they meant, else "corrected":"".
+Return {"corrected":"","recipes":[{"title":"","description":"one sentence on why it is good","cuisine":"e.g. Andhra","diet":"veg|egg|non-veg","timeMinutes":30,"difficulty":"Easy|Medium|Hard","imageQuery":"2-4 English words to find a photo of the finished dish"}]}`;
+  const raw = (await json(prompt)) as { recipes?: unknown[]; corrected?: string } | unknown[];
   const list = Array.isArray(raw) ? raw : raw?.recipes ?? [];
-  return list.map((r) => Summary.safeParse(r)).filter((r) => r.success).map((r) => r.data);
+  const corrected = Array.isArray(raw) ? "" : String(raw?.corrected ?? "").trim();
+  return Object.assign(list.map((r) => Summary.safeParse(r)).filter((r) => r.success).map((r) => r.data), { corrected });
 }
 
 // ---------- from what you have ----------
@@ -110,8 +150,8 @@ const PantryIdea = Summary.extend({
 });
 export type PantryIdea = z.infer<typeof PantryIdea>;
 
-export async function generateFromPantry(opts: { ingredients: string[]; utensils: string[]; maxMinutes: number | null; diet?: Diet | null; count?: number }) {
-  const { ingredients, utensils, maxMinutes, diet, count = 4 } = opts;
+export async function generateFromPantry(opts: { ingredients: string[]; utensils: string[]; maxMinutes: number | null; diet?: Diet | null; count?: number; avoid?: string[] }) {
+  const { ingredients, utensils, maxMinutes, diet, count = 4, avoid = [] } = opts;
   const rule = dietWords(diet);
   const prompt = `You are an experienced Indian home cook helping someone decide what to cook right now.
 They have ONLY these ingredients: ${ingredients.join(", ")}.
@@ -119,7 +159,7 @@ They can also use basics: salt, oil or ghee, water, sugar, turmeric, red chilli 
 They can ONLY cook with: ${utensils.length ? utensils.join(", ") : "a stove with one pan and one pot"}.
 ${maxMinutes ? `It must be ready in ${maxMinutes} minutes or less, counting prep.` : ""}
 ${rule ? `Every recipe must be ${rule}.` : ""}
-Suggest ${count} different, real dishes that need nothing else. Do not add any ingredient that is not listed or a basic. Prefer dishes that use most of what they have, and vary the style (dry, gravy, rice or bread, snack).
+Suggest ${count} different, real dishes that need nothing else.${avoid.length ? ` Do not suggest these, they are already shown: ${avoid.join(", ")}.` : ""} Do not add any ingredient that is not listed or a basic. Prefer dishes that use most of what they have, and vary the style (dry, gravy, rice or bread, snack).
 For each, "uses" lists the ingredients from their list that the dish uses, and "utensils" lists which of their utensils it needs.
 Write plain, friendly English. Titles in sentence case, no emoji.
 Return {"recipes":[{"title":"","description":"one sentence on what it is","cuisine":"e.g. Andhra","diet":"veg|egg|non-veg","timeMinutes":25,"difficulty":"Easy|Medium|Hard","imageQuery":"2-4 English words to find a photo of the finished dish","uses":[""],"utensils":[""]}]}`;
@@ -188,14 +228,14 @@ Look at the photo of their pan or dish and judge only this step.
 verdict: "looks-good" if the step looks done, "not-yet" if it needs more time or a fix, "unsure" if the photo shows no food or is too dark or blurry.
 message: one or two short, kind sentences telling them what you see and exactly what to do next (for example "Give it 2 more minutes until the edges turn brown.").
 Return {"verdict":"","message":""}`;
-  return Check.parse(await geminiJson(prompt, image));
+  return Check.parse(await geminiJson(prompt, image, GEMINI_VISION_MODEL));
 }
 
 // ---------- voice ----------
 export async function transcribe(audio: { data: string; mimeType: string }): Promise<string> {
   const out = (await geminiJson(
     'Transcribe what the person says. It is a food or recipe search, possibly in Telugu, Hindi or English; reply with the dish or ingredients in English letters. Return {"text":""}',
-    audio,
+    audio, GEMINI_VISION_MODEL,
   )) as { text?: string };
   return String(out?.text ?? "").trim();
 }

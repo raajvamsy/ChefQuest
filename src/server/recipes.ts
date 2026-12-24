@@ -2,7 +2,9 @@ import "server-only";
 import { and, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import type { Diet } from "./db/schema";
-import { aiAvailable, correctQuery, generateDetails, generateFromPantry, generateSummaries } from "./ai";
+import { AiBusyError, aiAvailable, generateDetails, generateFromPantry, generateSummaries } from "./ai";
+import { takeAiSlot } from "./ai-usage";
+import { canonicalList, namesFor, pantryKey, searchText, similarity, timeBucket } from "@/lib/pantry-key";
 import { findPhoto } from "./images";
 import { allowedDiets, slugify } from "@/lib/recipe-utils";
 
@@ -14,52 +16,102 @@ const cardCols = {
   diet: schema.recipes.diet, timeMinutes: schema.recipes.timeMinutes, difficulty: schema.recipes.difficulty, imageUrl: schema.recipes.imageUrl,
 };
 
-export type SearchResult = { recipes: RecipeCard[]; correctedFrom?: string; query: string; aiMissing?: boolean; failed?: boolean };
+export type SearchResult = { recipes: RecipeCard[]; correctedFrom?: string; query: string; aiMissing?: boolean; failed?: boolean; busy?: boolean; capped?: boolean };
 
+/** Why new AI recipes could not be made this time, if they couldn't. */
+type AiStop = { aiMissing?: boolean; failed?: boolean; busy?: boolean; capped?: boolean };
+async function runAi<T>(fn: () => Promise<T>): Promise<{ value?: T; stop?: AiStop }> {
+  if (!aiAvailable()) return { stop: { aiMissing: true } };
+  if (!(await takeAiSlot())) return { stop: { capped: true } };
+  try {
+    return { value: await fn() };
+  } catch (e) {
+    if (e instanceof AiBusyError) return { stop: { busy: true } };
+    console.error("[ai] failed", e);
+    return { stop: { failed: true } };
+  }
+}
+
+async function cardsInOrder(ids: string[]): Promise<RecipeCard[]> {
+  if (!ids.length) return [];
+  const db = await getDb();
+  const rows = await db.select(cardCols).from(schema.recipes).where(inArray(schema.recipes.id, ids));
+  const order = new Map(ids.map((id, n) => [id, n]));
+  return rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+}
+
+async function remember(key: string, kind: "search" | "pantry", diets: Diet[], ids: string[], correctedQuery?: string) {
+  if (!ids.length) return;
+  const db = await getDb();
+  await db.insert(schema.searchCache).values({ key, kind, diets: diets.join(","), recipeIds: ids, correctedQuery })
+    .onConflictDoUpdate({ target: schema.searchCache.key, set: { recipeIds: ids, lastUsedAt: new Date() } });
+}
+
+async function cacheHit(key: string) {
+  const db = await getDb();
+  const [row] = await db.select().from(schema.searchCache).where(eq(schema.searchCache.key, key)).limit(1);
+  if (row) await db.update(schema.searchCache).set({ hits: sql`${schema.searchCache.hits} + 1`, lastUsedAt: new Date() }).where(eq(schema.searchCache.key, key));
+  return row ?? null;
+}
+
+/**
+ * Search by dish name. Shared by all users, in this order:
+ * exact saved search, a saved search spelled almost the same, recipes already in the library, then AI.
+ */
 export async function searchRecipes(opts: { q: string; diet?: Diet | null; ingredients?: string[] }): Promise<SearchResult> {
   const db = await getDb();
-  const ingredients = (opts.ingredients ?? []).map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const ingredients = canonicalList(opts.ingredients ?? []);
   const raw = opts.q.trim() || ingredients.join(", ");
+  const q = searchText(raw);
   const diets = allowedDiets(opts.diet);
-  const query = ingredients.length ? raw : await correctQuery(raw);
-  const correctedFrom = query.toLowerCase() !== raw.toLowerCase() ? raw : undefined;
-  const key = `${query.toLowerCase()}|${diets.join(",")}|${[...ingredients].sort().join(",")}`;
+  const keyFor = (text: string) => `search|${text}|${diets.join(",")}|${ingredients.join(",")}`;
+  const key = keyFor(q);
+  const fixed = (c?: string | null) => (c && searchText(c) !== q ? c : undefined);
 
-  const cached = await db.select().from(schema.searchCache).where(eq(schema.searchCache.key, key)).limit(1);
-  if (cached[0]) {
-    const rows = await db.select(cardCols).from(schema.recipes).where(inArray(schema.recipes.id, cached[0].recipeIds));
-    const order = new Map(cached[0].recipeIds.map((id, n) => [id, n]));
-    rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-    return { recipes: rows, correctedFrom, query };
+  const exact = await cacheHit(key);
+  if (exact) return { recipes: await cardsInOrder(exact.recipeIds), query: exact.correctedQuery || raw, correctedFrom: fixed(exact.correctedQuery) ? raw : undefined };
+
+  if (!ingredients.length && q.length > 2) {
+    const saved = await db.select({ key: schema.searchCache.key, ids: schema.searchCache.recipeIds, corrected: schema.searchCache.correctedQuery })
+      .from(schema.searchCache).where(and(eq(schema.searchCache.kind, "search"), eq(schema.searchCache.diets, diets.join(","))))
+      .orderBy(desc(schema.searchCache.lastUsedAt)).limit(3000);
+    let best: { score: number; ids: string[]; text: string } | null = null;
+    for (const r of saved) {
+      const [, text, , ings] = r.key.split("|");
+      if (ings) continue;
+      const score = Math.max(similarity(q, text), r.corrected ? similarity(q, searchText(r.corrected)) : 0);
+      if (score >= 0.6 && (!best || score > best.score)) best = { score, ids: r.ids, text: r.corrected || text };
+    }
+    if (best) {
+      await remember(key, "search", diets, best.ids, best.text);
+      return { recipes: await cardsInOrder(best.ids), query: best.text, correctedFrom: fixed(best.text) ? raw : undefined };
+    }
   }
 
-  const words = (ingredients.length ? ingredients : [query]).filter((w) => w.length > 1);
+  const words = (ingredients.length ? ingredients : [q]).filter((w) => w.length > 1);
   const local = words.length
     ? await db.select(cardCols).from(schema.recipes)
         .where(and(inArray(schema.recipes.diet, diets), or(...words.map((w) => ilike(schema.recipes.title, `%${w}%`)), ...words.map((w) => sql`${schema.recipes.ingredients}::text ilike ${"%" + w + "%"}`))))
         .limit(12)
     : [];
-
-  if (!aiAvailable()) return { recipes: local, correctedFrom, query, aiMissing: true };
-
-  try {
-    const summaries = await generateSummaries({ query, diet: opts.diet, ingredients });
-    const fresh = summaries.filter((s) => diets.includes(s.diet));
-    const rows = fresh.map((s) => ({
-      id: slugify(`${s.title}-${s.diet}`), title: s.title, description: s.description, cuisine: s.cuisine, diet: s.diet,
-      timeMinutes: s.timeMinutes, difficulty: s.difficulty, imageQuery: s.imageQuery || s.title,
-    }));
-    if (rows.length) await db.insert(schema.recipes).values(rows).onConflictDoNothing({ target: schema.recipes.id });
-    const ids = [...new Set([...local.map((r) => r.id), ...rows.map((r) => r.id)])].slice(0, 12);
-    await db.insert(schema.searchCache).values({ key, recipeIds: ids, correctedQuery: query }).onConflictDoNothing();
-    const out = await db.select(cardCols).from(schema.recipes).where(inArray(schema.recipes.id, ids));
-    const order = new Map(ids.map((id, n) => [id, n]));
-    out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-    return { recipes: out, correctedFrom, query };
-  } catch (e) {
-    console.error("[search] AI failed", e);
-    return { recipes: local, correctedFrom, query, failed: local.length === 0 };
+  if (local.length >= 6) {
+    await remember(key, "search", diets, local.map((r) => r.id));
+    return { recipes: local, query: raw };
   }
+
+  const { value: summaries, stop } = await runAi(() => generateSummaries({ query: raw, diet: opts.diet, ingredients }));
+  if (!summaries) return { recipes: local, query: raw, ...stop, failed: stop?.failed && local.length === 0 };
+
+  const rows = summaries.filter((s) => diets.includes(s.diet)).map((s) => ({
+    id: slugify(`${s.title}-${s.diet}`), title: s.title, description: s.description, cuisine: s.cuisine, diet: s.diet,
+    timeMinutes: s.timeMinutes, difficulty: s.difficulty, imageQuery: s.imageQuery || s.title,
+  }));
+  if (rows.length) await db.insert(schema.recipes).values(rows).onConflictDoNothing({ target: schema.recipes.id });
+  const ids = [...new Set([...rows.map((r) => r.id), ...local.map((r) => r.id)])].slice(0, 12);
+  const corrected = summaries.corrected && searchText(summaries.corrected) !== q ? summaries.corrected : undefined;
+  await remember(key, "search", diets, ids, corrected);
+  if (corrected) await remember(keyFor(searchText(corrected)), "search", diets, ids, corrected);
+  return { recipes: await cardsInOrder(ids), query: corrected ?? raw, correctedFrom: corrected ? raw : undefined };
 }
 
 /** Loads a recipe, filling in steps and a photo the first time it is opened. */
@@ -71,8 +123,11 @@ export async function getRecipe(id: string): Promise<Recipe | null> {
   if (row.detailLevel === "summary" && aiAvailable()) {
     try {
       const p = row.pantry;
+      // Written from the dish's own needs, not one person's list, so the same steps suit everyone it is shown to.
+      const uses = p?.uses?.length ? p.uses : p?.ingredients ?? [];
+      const tools = row.equipment.length ? row.equipment : p?.utensils ?? [];
       const hint = p
-        ? `${row.description} Use ONLY these ingredients: ${p.ingredients.join(", ")}, plus salt, oil or ghee, water, sugar, turmeric, chilli powder, mustard and cumin seeds. Cook ONLY with: ${p.utensils.join(", ") || "one pan and one pot"}.${p.maxMinutes ? ` Total time must be ${p.maxMinutes} minutes or less.` : ""} List only those utensils as equipment.`
+        ? `${row.description} Use ONLY these ingredients: ${uses.join(", ")}, plus salt, oil or ghee, water, sugar, turmeric, chilli powder, mustard and cumin seeds. Cook ONLY with: ${tools.join(", ") || "one pan and one pot"}.${row.timeMinutes ? ` Total time must be about ${row.timeMinutes} minutes.` : ""} List only those utensils as equipment.`
         : row.description;
       const d = await generateDetails(row.title, row.diet, hint);
       Object.assign(patch, { ...d, detailLevel: "full" as const });
@@ -122,14 +177,13 @@ const isBasic = (item: string) => BASICS.some((b) => item.toLowerCase().includes
 const norm = (s: string) => s.toLowerCase().replace(/\(.*?\)/g, "").split(",")[0].trim();
 
 export type PantryCard = RecipeCard & { uses: string[]; missing: string[]; utensils: string[] };
-export type PantryResult = { ideas: PantryCard[]; aiMissing?: boolean; failed?: boolean; saved: PantryCard[] };
+export type PantryResult = { ideas: PantryCard[]; saved: PantryCard[] } & AiStop;
 
-/** Recipes already in the app that need only what they have, or one or two more items. */
+/** Complete recipes in the library that need only what they have, or one or two more items. */
 async function savedMatches(have: string[], diets: Diet[]): Promise<PantryCard[]> {
   const db = await getDb();
   const rows = await db.select().from(schema.recipes).where(and(eq(schema.recipes.detailLevel, "full"), inArray(schema.recipes.diet, diets)));
-  const SAME: string[][] = [["rava", "rawa", "semolina", "sooji", "suji"], ["curd", "yogurt", "yoghurt", "dahi"], ["coriander leaves", "coriander", "cilantro", "kothimeera"], ["besan", "gram flour"], ["green chilli", "green chillies", "chilli", "chillies"], ["tomato", "tomatoes"], ["onion", "onions"], ["chickpeas", "chana", "chole"], ["okra", "bhindi"], ["spinach", "palak"], ["wheat flour", "atta"], ["eggs", "egg"]];
-  const words = have.flatMap((h) => { const w = h.toLowerCase(); return SAME.find((g) => g.includes(w)) ?? [w]; });
+  const words = have.flatMap(namesFor);
   const has = (item: string) => { const n = norm(item); return words.some((w) => n.includes(w)); };
   return rows.map((r) => {
     const needed = r.ingredients.filter((i) => !isBasic(i.item));
@@ -139,47 +193,79 @@ async function savedMatches(have: string[], diets: Diet[]): Promise<PantryCard[]
   }).filter((r) => r.uses.length >= 1 && r.missing.length <= 2).sort((a, b) => a.missing.length - b.missing.length || b.uses.length - a.uses.length).slice(0, 4);
 }
 
+/**
+ * Ideas made earlier for anyone, that this person can cook too: every ingredient the dish
+ * needs is one they picked, every utensil it needs is one they have, and it fits their time.
+ */
+async function reusableIdeas(have: string[], tools: string[], bucket: number | null, diets: Diet[]) {
+  const db = await getDb();
+  const haveSet = new Set(have);
+  const toolSet = new Set(tools);
+  const rows = await db.select().from(schema.recipes)
+    .where(and(sql`${schema.recipes.pantry} is not null`, inArray(schema.recipes.diet, diets)));
+  return rows.filter((r) => {
+    const uses = canonicalList(r.pantry?.uses ?? []);
+    if (!uses.length || !uses.every((u) => haveSet.has(u) || isBasic(u))) return false;
+    const needs = canonicalList(r.equipment);
+    if (needs.length && toolSet.size && !needs.every((t) => toolSet.has(t))) return false;
+    return !bucket || !r.timeMinutes || r.timeMinutes <= bucket + 5;
+  }).sort((a, b) => (b.pantry?.uses?.length ?? 0) - (a.pantry?.uses?.length ?? 0) || a.id.localeCompare(b.id));
+}
+
+const WANT = 4;
+
+/**
+ * "Cook with what I have". Shared by all users, in this order: the same picks made by anyone before,
+ * dishes made for other picks that this person can also cook, then AI only for what is still missing.
+ */
 export async function pantryIdeas(opts: { ingredients: string[]; utensils: string[]; maxMinutes: number | null; diet?: Diet | null }): Promise<PantryResult> {
   const db = await getDb();
-  const ingredients = [...new Set(opts.ingredients.map((s) => s.trim().toLowerCase()).filter(Boolean))].sort();
+  const ingredients = canonicalList(opts.ingredients);
   const utensils = [...new Set(opts.utensils.map((s) => s.trim()).filter(Boolean))].sort();
+  const tools = canonicalList(utensils);
+  const bucket = timeBucket(opts.maxMinutes);
   const diets = allowedDiets(opts.diet);
+  const key = pantryKey({ ingredients, utensils, maxMinutes: opts.maxMinutes, diets });
   const saved = await savedMatches(ingredients, diets);
-  if (!aiAvailable()) return { ideas: [], aiMissing: true, saved };
 
-  const key = `pantry|${ingredients.join(",")}|${utensils.join(",")}|${opts.maxMinutes ?? ""}|${diets.join(",")}`;
-  const sig = Math.abs([...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)).toString(36);
-  const cached = await db.select().from(schema.searchCache).where(eq(schema.searchCache.key, key)).limit(1);
-  let ids = cached[0]?.recipeIds;
-  if (!ids) {
-    try {
-      const ideas = (await generateFromPantry({ ingredients, utensils, maxMinutes: opts.maxMinutes, diet: opts.diet })).filter((s) => diets.includes(s.diet));
-      const rows = ideas.map((s) => ({
-        id: slugify(`${s.title}-${sig}`), title: s.title, description: s.description, cuisine: s.cuisine, diet: s.diet,
-        timeMinutes: s.timeMinutes, difficulty: s.difficulty, imageQuery: s.imageQuery || s.title,
-        pantry: { ingredients, utensils, maxMinutes: opts.maxMinutes, uses: s.uses },
-        equipment: s.utensils.length ? s.utensils : utensils,
+  const exact = await cacheHit(key);
+  let ids: string[] = exact?.recipeIds ?? [];
+  let stop: AiStop | undefined;
+
+  if (!exact) {
+    const reuse = (await reusableIdeas(ingredients, tools, bucket, diets)).slice(0, WANT);
+    ids = reuse.map((r) => r.id);
+    if (reuse.length < 3) {
+      const res = await runAi(() => generateFromPantry({
+        ingredients, utensils, maxMinutes: bucket ?? opts.maxMinutes, diet: opts.diet,
+        count: Math.max(2, WANT - reuse.length), avoid: reuse.map((r) => r.title),
       }));
-      if (!rows.length) return { ideas: [], failed: true, saved };
-      await db.insert(schema.recipes).values(rows).onConflictDoNothing({ target: schema.recipes.id });
-      ids = rows.map((r) => r.id);
-      await db.insert(schema.searchCache).values({ key, recipeIds: ids }).onConflictDoNothing();
-    } catch (e) {
-      console.error("[pantry] AI failed", e);
-      return { ideas: [], failed: true, saved };
+      stop = res.stop;
+      const rows = (res.value ?? []).filter((s) => diets.includes(s.diet)).map((s) => {
+        const uses = canonicalList(s.uses).filter((u) => ingredients.includes(u));
+        return {
+          id: slugify(`${s.title}-${s.diet}-${uses.join("-")}`), title: s.title, description: s.description, cuisine: s.cuisine, diet: s.diet,
+          timeMinutes: s.timeMinutes, difficulty: s.difficulty, imageQuery: s.imageQuery || s.title,
+          pantry: { ingredients, utensils, maxMinutes: bucket, uses: uses.length ? uses : ingredients },
+          equipment: s.utensils.length ? s.utensils : utensils,
+        };
+      });
+      if (rows.length) await db.insert(schema.recipes).values(rows).onConflictDoNothing({ target: schema.recipes.id });
+      ids = [...new Set([...ids, ...rows.map((r) => r.id)])].slice(0, WANT);
     }
+    // Only remember a full answer, so a combination that hit a limit gets new ideas next time.
+    if (ids.length >= 3) await remember(key, "pantry", diets, ids);
   }
+
   const out = await db.select().from(schema.recipes).where(inArray(schema.recipes.id, ids));
   const order = new Map(ids.map((id, n) => [id, n]));
   out.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
   const cards = await withPhotos(out.map((r) => ({ id: r.id, title: r.title, description: r.description, cuisine: r.cuisine, diet: r.diet, timeMinutes: r.timeMinutes, difficulty: r.difficulty, imageUrl: r.imageUrl })));
-  return {
-    ideas: cards.map((c, n) => {
-      const r = out[n];
-      return { ...c, uses: r.pantry?.uses?.length ? r.pantry.uses : ingredients, missing: [], utensils: r.equipment };
-    }),
-    saved,
-  };
+  const ideas = cards.map((c, n) => {
+    const r = out[n];
+    return { ...c, uses: r.pantry?.uses?.length ? r.pantry.uses : ingredients, missing: [], utensils: r.equipment };
+  });
+  return { ideas, saved, ...(ideas.length ? { ...stop, failed: false, aiMissing: false } : stop) };
 }
 
 /** Complete recipes for browsing on Home. */

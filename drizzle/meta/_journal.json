@@ -15,6 +15,13 @@
       "when": 1798130784064,
       "tag": "0001_pantry",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798132257457,
+      "tag": "0002_shared_cache",
+      "breakpoints": true
     }
   ]
 }
