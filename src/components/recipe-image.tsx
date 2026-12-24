@@ -16,7 +16,7 @@ const LOOK: Record<DishType, { icon: LucideIcon; bg: string; fg: string; label: 
   egg: { icon: Egg, bg: "#fff8e8", fg: "#9a6a00", label: "Egg" },
   chicken: { icon: Drumstick, bg: "#fff3ee", fg: "#cf4520", label: "Chicken" },
   fish: { icon: Fish, bg: "#eef5fb", fg: "#2b6496", label: "Fish" },
-  paneer: { icon: Milk, bg: "#f4f4f8", fg: "#4a5257", label: "Paneer" },
+  paneer: { icon: Milk, bg: "#fdf4e8", fg: "#8a5a2b", label: "Paneer" },
   salad: { icon: Salad, bg: "#edf7f0", fg: "#1a6b3f", label: "Salad" },
   drink: { icon: Coffee, bg: "#f6f0ea", fg: "#7a5235", label: "Drink" },
   dish: { icon: UtensilsCrossed, bg: "#f4f4f8", fg: "#4a5257", label: "" },

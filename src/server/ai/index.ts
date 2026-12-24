@@ -43,11 +43,13 @@ const retryAfter = (res: Response, fallback: number) => {
 };
 
 async function openAiCompatible(url: string, key: string, model: string, prompt: string, maxTokens?: number, extraHeaders: Record<string, string> = {}): Promise<unknown> {
-  const res = await fetch(url, {
+  const call = async (strictJson: boolean) => fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...extraHeaders },
     body: JSON.stringify({
-      model, temperature: 0.4, max_tokens: maxTokens, response_format: { type: "json_object" },
+      model, temperature: 0.4, max_tokens: maxTokens,
+      ...(strictJson ? { response_format: { type: "json_object" } } : {}),
+      ...(model.includes("gpt-oss") ? { reasoning_effort: "low" } : {}),
       messages: [
         { role: "system", content: "Return strictly valid JSON only, with no markdown." },
         { role: "user", content: prompt },
@@ -55,6 +57,13 @@ async function openAiCompatible(url: string, key: string, model: string, prompt:
     }),
     signal: AbortSignal.timeout(45_000),
   });
+  let res = await call(true);
+  // Groq answers 400 when the model's JSON didn't pass its own check. Ask once more without that check and read the JSON ourselves.
+  if (res.status === 400) {
+    const body = await res.text();
+    console.error(`[ai] ${model} 400`, body.slice(0, 300));
+    if (/json_validate_failed|failed_generation|response_format/i.test(body)) res = await call(false);
+  }
   if (res.status === 429 || res.status === 503) throw new RateLimited(retryAfter(res, 60));
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   const data = await res.json();

@@ -100,7 +100,7 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
 
       {res.ideas.length > 0 && (
         <section className="mt-6" aria-labelledby="ideas">
-          <h2 id="ideas" className="font-sans text-base font-semibold">{res.ideas.length} dishes you can make now</h2>
+          <h2 id="ideas" className="font-sans text-base font-semibold">{res.ideas.length} {res.ideas.length === 1 ? "dish" : "dishes"} you can make now</h2>
           <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{res.ideas.map((r) => <li key={r.id} className="flex"><IdeaCard r={r} /></li>)}</ul>
         </section>
       )}
