@@ -244,10 +244,42 @@ Return {"verdict":"","message":""}`;
 }
 
 // ---------- voice ----------
-export async function transcribe(audio: { data: string; mimeType: string }): Promise<string> {
+export async function transcribe(audio: { data: string; mimeType: string }, language = "English"): Promise<string> {
   const out = (await geminiJson(
-    'Transcribe what the person says. It is a food or recipe search, possibly in Telugu, Hindi or English; reply with the dish or ingredients in English letters. Return {"text":""}',
+    `Transcribe what the person says. It is a food or recipe search, most likely in ${language}, possibly mixed with English. Reply with the dish or ingredients in English letters. Return {"text":""}`,
     audio, GEMINI_VISION_MODEL,
   )) as { text?: string };
   return String(out?.text ?? "").trim();
+}
+
+// ---------- translation ----------
+const langRule = (language: string) =>
+  `Translate into ${language}, written in its own script, as a home cook in India would say it. Keep dish names people know by their local name (for example dosa, pulao, sambar) in that language's script. Keep numbers as digits. Return plain words, no transliteration in brackets.`;
+
+/** Card titles and descriptions, in one call for the whole list. */
+export async function translateCards(language: string, items: { id: string; title: string; description: string }[]) {
+  const prompt = `${langRule(language)}
+Translate each item's title and description. Keep every id exactly as given.
+Items: ${JSON.stringify(items)}
+Return {"items":[{"id":"","title":"","description":""}]}`;
+  const raw = (await json(prompt)) as { items?: { id?: string; title?: string; description?: string }[] };
+  return (raw.items ?? []).filter((x) => x.id && x.title).map((x) => ({ id: String(x.id), title: String(x.title), description: String(x.description ?? "") }));
+}
+
+/** A whole recipe's words. Lists come back in the same order and length. */
+export async function translateRecipe(language: string, r: { title: string; description: string; ingredients: string[]; steps: { text: string; timerLabel?: string | null }[]; tips: string[]; equipment: string[] }) {
+  const prompt = `${langRule(language)}
+Translate this recipe. Keep each list in the same order and the same length. Do not add or drop steps.
+Recipe: ${JSON.stringify(r)}
+Return {"title":"","description":"","ingredients":[""],"steps":[{"text":"","timerLabel":null}],"tips":[""],"equipment":[""]}`;
+  const out = (await json(prompt)) as Partial<typeof r>;
+  const same = <T,>(a: T[] | undefined, b: unknown[]) => (Array.isArray(a) && a.length === b.length ? a : null);
+  return {
+    title: String(out.title || r.title),
+    description: String(out.description ?? r.description),
+    ingredients: same(out.ingredients?.map(String), r.ingredients),
+    steps: same(out.steps?.map((s) => ({ text: String(s?.text ?? ""), timerLabel: s?.timerLabel ? String(s.timerLabel) : null })), r.steps),
+    tips: same(out.tips?.map(String), r.tips),
+    equipment: same(out.equipment?.map(String), r.equipment),
+  };
 }

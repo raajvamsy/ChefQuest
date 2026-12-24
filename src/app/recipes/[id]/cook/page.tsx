@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getRecipe } from "@/server/recipes";
 import { getUser } from "@/server/auth";
+import { getPrefs } from "@/server/prefs";
+import { localizeRecipe } from "@/server/translations";
 import { ephemeralDb, getDb, schema } from "@/server/db";
 import { RestoreRecipe } from "@/components/restore-recipe";
 import { and, eq } from "drizzle-orm";
@@ -11,8 +13,9 @@ export const metadata = { title: "Cooking" };
 export default async function CookPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ servings?: string; resume?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const recipe = await getRecipe(id);
-  if (!recipe) { if (ephemeralDb()) return <RestoreRecipe id={id} />; notFound(); }
+  const base = await getRecipe(id);
+  if (!base) { if (ephemeralDb()) return <RestoreRecipe id={id} />; notFound(); }
+  const recipe = await localizeRecipe(base, (await getPrefs()).language);
   if (recipe.detailLevel !== "full" || !recipe.steps.length) redirect(`/recipes/${id}`);
   const user = await getUser();
   let resume: { id: string; step: number; servings: number } | null = null;

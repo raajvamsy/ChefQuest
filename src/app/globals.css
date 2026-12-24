@@ -34,8 +34,8 @@
   --shadow-pop: 0 10px 30px -6px rgb(39 45 47 / 0.22);
   --shadow-cta: 0 8px 18px -8px rgb(207 69 32 / 0.65);
 
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
-  --font-display: var(--font-baloo), var(--font-figtree), ui-sans-serif, system-ui, "Noto Sans Telugu", sans-serif;
+  --font-sans: var(--font-figtree), var(--font-deva), var(--font-telu), var(--font-taml), var(--font-knda), var(--font-mlym), var(--font-beng), var(--font-gujr), var(--font-guru), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-figtree), var(--font-deva), var(--font-telu), var(--font-taml), var(--font-knda), var(--font-mlym), var(--font-beng), var(--font-gujr), var(--font-guru), ui-sans-serif, system-ui, sans-serif;
 
   /* Type scale: 13 / 15 / 17 / 19 / 21 / 26 / 32, cooking step 29, timer 40 */
   --text-cap: 13px;   --text-cap--line-height: 1.35;
@@ -60,6 +60,8 @@ html { -webkit-text-size-adjust: 100%; }
 body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
 :focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; border-radius: 6px; }
+/* Text fields show focus with their own tomato border (or their pill's), so they skip the second ring. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible, textarea:focus-visible { outline: none; }
 .on-dark :focus-visible { outline-color: var(--color-haldi); }
 .tabular { font-variant-numeric: tabular-nums; }
 .safe-b { padding-bottom: max(16px, env(safe-area-inset-bottom)); }

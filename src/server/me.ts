@@ -184,7 +184,7 @@ export async function nutritionWeek(userId: string) {
 }
 
 // ---------- profile ----------
-export async function updateProfile(userId: string, p: Partial<Pick<typeof schema.users.$inferInsert, "diet" | "cuisines" | "skill" | "onboarded" | "name">>) {
+export async function updateProfile(userId: string, p: Partial<Pick<typeof schema.users.$inferInsert, "diet" | "cuisines" | "skill" | "onboarded" | "name" | "language">>) {
   const db = await getDb();
   await db.update(schema.users).set(p).where(eq(schema.users.id, userId));
 }

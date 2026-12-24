@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, KeyRound, Pencil, SearchX } from "lucide-react";
 import { getPrefs } from "@/server/prefs";
 import { pantryIdeas, type PantryCard } from "@/server/recipes";
+import { localizeCards } from "@/server/translations";
 import { listParam } from "@/lib/pantry";
 import { RecipeImage } from "@/components/recipe-image";
 import { DietMark } from "@/components/ui/diet-mark";
@@ -73,6 +74,7 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
   }
   const prefs = await getPrefs();
   const res = await pantryIdeas({ ingredients: items, utensils: tools, maxMinutes: minutes, diet: prefs.diet });
+  const [ideas, saved] = await Promise.all([localizeCards(res.ideas, prefs.language), localizeCards(res.saved, prefs.language)]);
   const showSetup = process.env.VERCEL_ENV !== "production";
 
   return (
@@ -106,15 +108,15 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
 
       {res.ideas.length > 0 && (
         <section className="mt-6" aria-labelledby="ideas">
-          <h2 id="ideas" className="font-sans text-base font-semibold">{res.ideas.length} {res.ideas.length === 1 ? "dish" : "dishes"} you can make now</h2>
-          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{res.ideas.map((r) => <li key={r.id} className="flex"><IdeaCard r={r} /></li>)}</ul>
+          <h2 id="ideas" className="font-sans text-base font-semibold">{ideas.length} {ideas.length === 1 ? "dish" : "dishes"} you can make now</h2>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{ideas.map((r) => <li key={r.id} className="flex"><IdeaCard r={r} /></li>)}</ul>
         </section>
       )}
 
       {res.saved.length > 0 && (
         <section className="mt-8" aria-labelledby="saved">
           <h2 id="saved" className="font-sans text-base font-semibold">{res.ideas.length ? "Also from ChefQuest’s recipes" : "Ready-made recipes that use your ingredients"}</h2>
-          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{res.saved.map((r) => <li key={r.id} className="flex"><IdeaCard r={r} need /></li>)}</ul>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{saved.map((r) => <li key={r.id} className="flex"><IdeaCard r={r} need /></li>)}</ul>
         </section>
       )}
 

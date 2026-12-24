@@ -1,33 +1,34 @@
 import Link from "next/link";
 import { ChevronRight, Refrigerator, RotateCcw } from "lucide-react";
 import { SearchBox } from "@/components/search-box";
+import { Greeting } from "@/components/greeting";
+import { LanguagePicker } from "@/components/language-picker";
+import { langInfo } from "@/lib/languages";
 import { FeatureCard, RecipeRow } from "@/components/recipe-card";
 import { DietMark } from "@/components/ui/diet-mark";
 import { getUser } from "@/server/auth";
 import { getPrefs } from "@/server/prefs";
 import { readyRecipes, tonightPick, withPhotos } from "@/server/recipes";
 import { activeCookSession } from "@/server/me";
+import { localizeCards } from "@/server/translations";
 
 export const metadata = { title: "Cook" };
-
-function greeting() {
-  const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Kolkata" }).format(new Date()));
-  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-}
 
 const dietLine = { veg: "Vegetarian recipes only", egg: "Vegetarian and egg recipes", "non-veg": "All recipes" } as const;
 
 export default async function Home() {
   const [user, prefs] = await Promise.all([getUser(), getPrefs()]);
   const [pick, active, ready] = await Promise.all([tonightPick(prefs.diet), user ? activeCookSession(user.id) : null, readyRecipes(prefs.diet, 7)]);
-  const [tonight] = pick ? await withPhotos([pick]) : [null];
-  const more = ready.filter((r) => r.id !== tonight?.id).slice(0, 6);
+  const [photoPick] = pick ? await withPhotos([pick]) : [null];
+  const shown = await localizeCards([...(photoPick ? [photoPick] : []), ...ready.filter((r) => r.id !== photoPick?.id).slice(0, 6)], prefs.language);
+  const tonight = photoPick ? shown[0] : null;
+  const more = photoPick ? shown.slice(1) : shown;
   const first = user?.name?.split(" ")[0];
 
   return (
     <div className="pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start lg:gap-10 lg:pt-8">
       <div>
-        <p className="text-sm text-mute">{greeting()}{first ? `, ${first}` : ""}</p>
+        <Greeting name={first} />
         <h1 className="mt-1 text-3xl lg:text-4xl">What do you want to cook?</h1>
 
         {active && (
@@ -52,13 +53,14 @@ export default async function Home() {
         </Link>
 
         <p className="mt-6 text-sm font-semibold text-mute">Or find a dish by name</p>
-        <div className="mt-2"><SearchBox /></div>
+        <div className="mt-2"><SearchBox locale={langInfo(prefs.language).locale} /></div>
 
         <Link href="/onboarding?edit=1" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-mute hover:text-ink">
           {prefs.diet ? <DietMark diet={prefs.diet} size={16} /> : null}
           {prefs.diet ? dietLine[prefs.diet] : "Set what you eat"}
           <span className="font-semibold text-leaf">Change</span>
         </Link>
+        <div><LanguagePicker value={prefs.language} /></div>
       </div>
 
       {tonight && (
@@ -69,7 +71,7 @@ export default async function Home() {
       )}
 
       {more.length > 0 && (
-        <section className="mt-10 lg:col-span-2" aria-labelledby="ready">
+        <section className="mt-10 lg:col-span-2 lg:mt-2" aria-labelledby="ready">
           <h2 id="ready" className="mb-3 font-sans text-base font-semibold">Ready to cook</h2>
           <ul className="grid gap-3 lg:grid-cols-2">{more.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
         </section>

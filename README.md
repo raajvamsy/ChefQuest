@@ -48,6 +48,14 @@ Every AI answer is saved in Postgres and shared by all users, so the free tiers 
 
 The shared cache only lasts on Vercel with a real database (`DATABASE_URL`). Without it, each server start begins empty.
 
+## Languages
+
+Recipes can be read in English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marathi, Bengali, Gujarati or Punjabi. The choice is in setup, on Home and in Profile, and it also tells voice search which language to listen for.
+
+- Every recipe is written once in English and shared by all users, so the recipe cache works across languages.
+- The first time anyone asks for a language, the dish names, ingredients, steps and tips are translated in one AI call and saved in `recipe_translations`. Everyone after that gets the saved words.
+- Buttons and menus stay in English for now. Each Indian script has its own Noto Sans font, loaded only when the page shows that script.
+
 ## Photos
 
 - **Recipe photos:** Pexels by dish name, then by kind of dish (curry, dosa, biryani). Every search is saved in `photo_cache` and the photo is saved on the recipe, so each dish is looked up once for everyone. With nothing found, a card is drawn in the dish's colour with an icon for its kind (`src/components/recipe-image.tsx`).

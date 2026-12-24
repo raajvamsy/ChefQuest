@@ -36,6 +36,7 @@ export const users = pgTable("users", {
   picture: text("picture"),
   diet: text("diet").$type<Diet>(),
   cuisines: jsonb("cuisines").$type<string[]>().notNull().default([]),
+  language: text("language").notNull().default("en"),
   skill: text("skill").$type<"new" | "home" | "confident">(),
   onboarded: boolean("onboarded").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -165,3 +166,21 @@ export const dishPhotos = pgTable("dish_photos", {
   height: integer("height"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [index("dish_photos_user_idx").on(t.userId, t.createdAt)]);
+
+/**
+ * A recipe written in another language. The English row in recipes stays the one shared key,
+ * so every language reuses the same cached dishes; only the words are stored here.
+ */
+export const recipeTranslations = pgTable("recipe_translations", {
+  recipeId: text("recipe_id").notNull().references(() => recipes.id, { onDelete: "cascade" }),
+  lang: text("lang").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  /** Same order as the English ingredients; only the names. */
+  ingredientNames: jsonb("ingredient_names").$type<string[]>(),
+  /** Same order as the English steps. */
+  steps: jsonb("steps").$type<{ text: string; timerLabel?: string | null }[]>(),
+  tips: jsonb("tips").$type<string[]>(),
+  equipment: jsonb("equipment").$type<string[]>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.recipeId, t.lang] })]);

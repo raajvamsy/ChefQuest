@@ -7,6 +7,7 @@ import * as me from "@/server/me";
 import { getRecipe } from "@/server/recipes";
 import { setGuestPrefs } from "@/server/prefs";
 import { ephemeralDb, getDb, schema } from "@/server/db";
+import { LANG_CODES } from "@/lib/languages";
 
 type Result = { ok: true; [k: string]: unknown } | { ok: false; needsLogin?: boolean; error?: string };
 const needLogin: Result = { ok: false, needsLogin: true };
@@ -110,6 +111,7 @@ const Prefs = z.object({
   cuisines: z.array(z.string().max(40)).max(12).optional(),
   skill: z.enum(["new", "home", "confident"]).optional(),
   onboarded: z.boolean().optional(),
+  language: z.enum(LANG_CODES).optional(),
 });
 
 export async function savePreferences(input: z.infer<typeof Prefs>): Promise<Result> {

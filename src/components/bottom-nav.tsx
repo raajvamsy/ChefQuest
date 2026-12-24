@@ -13,8 +13,8 @@ const items = [
 export function BottomNav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="safe-b fixed inset-x-0 bottom-0 z-40 bg-white/95 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur lg:inset-y-0 lg:left-0 lg:right-auto lg:w-60 lg:border-r lg:border-line lg:bg-white lg:px-4 lg:pt-6 lg:shadow-none">
-      <Link href="/" className="hidden px-3 font-display text-2xl font-bold lg:block">Chef<span className="text-leaf">Quest</span></Link>
+    <nav aria-label="Main" className="safe-b fixed inset-x-0 bottom-0 z-40 bg-white/95 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur lg:inset-y-0 lg:left-0 lg:right-auto lg:w-60 lg:border-r lg:border-line lg:bg-white lg:px-4 lg:pt-8 lg:shadow-none">
+      <Link href="/" className="hidden px-3 py-1 font-display text-2xl font-bold leading-normal lg:block">Chef<span className="text-leaf">Quest</span></Link>
       <ul className="mx-auto flex max-w-xl px-2 lg:mt-8 lg:flex-col lg:gap-1 lg:px-0">
         {items.map(({ href, label, Icon, match }) => {
           const on = match.some((m) => path === m || path.startsWith(m + "/"));

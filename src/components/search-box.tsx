@@ -6,7 +6,7 @@ import { Loader2, Mic, Search, Square } from "lucide-react";
 type Rec = { start(): void; stop(): void; onresult: ((e: { results: { 0: { transcript: string } }[] }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null; lang: string; interimResults: boolean };
 
 /** The home screen's main control: type or say a dish. */
-export function SearchBox({ defaultValue = "", autoFocus }: { defaultValue?: string; autoFocus?: boolean }) {
+export function SearchBox({ defaultValue = "", autoFocus, locale = "en-IN" }: { defaultValue?: string; autoFocus?: boolean; locale?: string }) {
   const router = useRouter();
   const [q, setQ] = useState(defaultValue);
   const [state, setState] = useState<"idle" | "listening" | "working">("idle");
@@ -26,7 +26,7 @@ export function SearchBox({ defaultValue = "", autoFocus }: { defaultValue?: str
     const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
     if (SR) {
       const r = new SR();
-      r.lang = "en-IN"; r.interimResults = false;
+      r.lang = locale; r.interimResults = false;
       r.onresult = (e) => { const t = e.results[0][0].transcript; setQ(t); go(t); };
       r.onend = () => setState("idle");
       r.onerror = () => { setState("idle"); setHint("I didn't catch that. Try again, or type the dish."); };
@@ -43,7 +43,7 @@ export function SearchBox({ defaultValue = "", autoFocus }: { defaultValue?: str
         stream.getTracks().forEach((t) => t.stop());
         setState("working");
         const blob = new Blob(chunks, { type: mr.mimeType });
-        const fd = new FormData(); fd.append("audio", blob);
+        const fd = new FormData(); fd.append("audio", blob); fd.append("lang", locale);
         const res = await fetch("/api/voice", { method: "POST", body: fd }).catch(() => null);
         const data = res?.ok ? await res.json() : null;
         setState("idle");

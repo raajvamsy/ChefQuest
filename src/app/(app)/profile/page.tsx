@@ -7,6 +7,7 @@ import { DietMark } from "@/components/ui/diet-mark";
 import { ButtonLink } from "@/components/ui/button";
 import { dietLabel } from "@/lib/recipe-utils";
 import { AccountActions } from "./account-actions";
+import { LanguagePicker } from "@/components/language-picker";
 
 export const metadata = { title: "Profile" };
 const skillLabel = { new: "New to cooking", home: "Cooks at home often", confident: "Confident cook" } as const;
@@ -68,6 +69,7 @@ export default async function Profile() {
           </span>
           <span className="text-base font-semibold text-leaf">Change</span>
         </Link>
+        <LanguagePicker value={prefs.language} variant="row" />
       </section>
 
       {user && (

@@ -16,7 +16,7 @@ import { dietLabel, formatMinutes, scaleIngredient } from "@/lib/recipe-utils";
 type Col = { id: string; name: string; has: boolean };
 const SHOW = 6;
 
-export function RecipeView({ recipe, signedIn, saved: savedInit, collections: colsInit }: { recipe: Recipe; signedIn: boolean; saved: boolean; collections: Col[] }) {
+export function RecipeView({ recipe, lang = "en", signedIn, saved: savedInit, collections: colsInit }: { recipe: Recipe; lang?: string; signedIn: boolean; saved: boolean; collections: Col[] }) {
   const router = useRouter();
   const toast = useToast();
   const [servings, setServings] = useState(recipe.servings);
@@ -52,7 +52,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
   }
 
   return (
-    <div className="mx-auto max-w-xl pb-32 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8 lg:pb-12 lg:pt-8">
+    <div lang={lang} className="mx-auto max-w-xl pb-32 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8 lg:pb-12 lg:pt-8">
       <div className="relative lg:sticky lg:top-8">
         <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-72 w-full sm:h-80 lg:h-[min(600px,calc(100dvh-4rem))] lg:rounded-card lg:shadow-card" />
         <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
