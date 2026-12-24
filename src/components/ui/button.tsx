@@ -41,11 +41,10 @@ export function ButtonLink({ variant = "primary", size = "lg", icon, full, class
   );
 }
 
-type IconBtnProps = ComponentProps<"button"> & { label: string; tone?: "light" | "dark" | "plain" | "float" };
+type IconBtnProps = ComponentProps<"button"> & { label: string; tone?: "light" | "plain" | "float" };
 const tones = {
   plain: "text-ink hover:bg-surface",
   light: "bg-surface text-ink hover:bg-surface-2",
-  dark: "bg-night-2 text-white hover:bg-night-line",
   float: "bg-white/95 text-ink shadow-pop backdrop-blur",
 };
 export function IconButton({ label, tone = "plain", className = "", children, ...rest }: IconBtnProps) {

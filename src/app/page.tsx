@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Camera, ListChecks, Mic, Timer } from "lucide-react";
+import { ArrowRight, Camera, ListChecks, Mic, Play, Timer } from "lucide-react";
 import { getUser } from "@/server/auth";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 
@@ -17,19 +17,19 @@ export default async function Landing() {
         </nav>
       </header>
 
-      <section className="bg-night text-white">
+      <section className="bg-gradient-to-b from-leaf-tint to-white">
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 py-10 md:grid-cols-2 md:py-16">
           <div>
-            <h1 className="text-[40px] leading-[1.05] md:text-[56px]">Cook any dish, one step at a time.</h1>
-            <p className="mt-5 max-w-md text-lg text-night-mute">Say a dish or what’s in your fridge. ChefQuest gives you the recipe, runs the timers and checks your progress from a photo.</p>
+            <h1 className="text-[40px] leading-[1.05] md:text-[56px]">Cook any dish, <span className="text-leaf">one step at a time.</span></h1>
+            <p className="mt-5 max-w-md text-lg text-mute">Say a dish or what’s in your fridge. ChefQuest gives you the recipe, runs the timers and checks your progress from a photo.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href={user ? "/home" : "/onboarding"} variant="haldi" icon={null}>Start cooking<ArrowRight size={20} aria-hidden /></ButtonLink>
-              <ButtonLink href="/recipes/paneer-butter-masala" variant="secondary" className="!bg-night-2 !text-white hover:!bg-night-line">See a recipe</ButtonLink>
+              <ButtonLink href={user ? "/home" : "/onboarding"} icon={null}>Start cooking<ArrowRight size={20} aria-hidden /></ButtonLink>
+              <ButtonLink href="/recipes/paneer-butter-masala" variant="light">See a recipe</ButtonLink>
             </div>
-            <p className="mt-4 text-sm text-night-mute">Free. Works in your phone’s browser, and you can add it to your home screen.</p>
+            <p className="mt-4 text-sm text-mute">Free. Works in your phone’s browser, and you can add it to your home screen.</p>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={HERO} alt="A thali with paneer curry, dal and naan" className="aspect-[4/3] w-full rounded-card object-cover" />
+          <img src={HERO} alt="A thali with paneer curry, dal and naan" className="aspect-[4/3] w-full rounded-card object-cover shadow-pop" />
         </div>
       </section>
 
@@ -52,13 +52,16 @@ export default async function Landing() {
 
       <section className="bg-surface">
         <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 md:grid-cols-2">
-          <div className="on-dark mx-auto w-full max-w-sm rounded-[32px] bg-night p-5 text-white shadow-xl" aria-label="Example of cooking mode">
-            <p className="text-center text-sm text-night-mute">Paneer butter masala, step 3 of 7</p>
-            <p className="mt-5 text-base font-bold text-haldi">Step 3</p>
+          <div className="mx-auto w-full max-w-sm rounded-[32px] bg-white p-5 shadow-pop" aria-label="Example of cooking mode">
+            <p className="text-center text-sm font-semibold text-mute">Paneer butter masala</p>
+            <div className="mt-3 flex justify-center gap-1.5" aria-hidden>
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => <span key={n} className={`grid size-8 place-items-center rounded-full text-cap font-bold ${n < 3 ? "bg-leaf-tint text-leaf" : n === 3 ? "bg-leaf text-white" : "border-[1.5px] border-line text-mute"}`}>{n}</span>)}
+            </div>
+            <p className="mt-5 text-sm font-bold text-leaf">Step 3 of 7</p>
             <p className="mt-1 font-display text-2xl font-semibold leading-snug">Add the onions and fry until deep golden brown.</p>
-            <div className="mt-5 flex items-center justify-between rounded-card bg-night-2 p-4">
-              <div><p className="text-sm text-night-mute">Fry the onions</p><p className="font-display text-4xl font-bold tabular">10:00</p></div>
-              <span className="rounded-full bg-haldi px-5 py-3 font-semibold text-ink">Start timer</span>
+            <div className="mt-5 flex items-center gap-4 rounded-card bg-surface p-4">
+              <span className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={22} fill="currentColor" aria-hidden /></span>
+              <div><p className="text-sm text-mute">Fry the onions</p><p className="font-display text-4xl font-bold tabular">10:00</p></div>
             </div>
           </div>
           <div>

@@ -192,10 +192,10 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
           </ol>
 
           {alert && (
-            <div role="alert" className="mt-4 flex items-center gap-3 rounded-tile bg-ink px-4 py-2 text-white shadow-pop">
-              <Bell size={20} className="text-haldi" aria-hidden />
+            <div role="alert" className="mt-4 flex items-center gap-3 rounded-tile border-2 border-leaf bg-leaf-tint px-4 py-2">
+              <Bell size={20} className="text-leaf" aria-hidden />
               <b className="flex-1 text-base">{alert}</b>
-              <button onClick={() => setAlert(null)} className="min-h-11 px-2 font-semibold text-haldi">OK</button>
+              <button onClick={() => setAlert(null)} className="min-h-11 px-2 font-semibold text-leaf">OK</button>
             </div>
           )}
 
@@ -305,8 +305,8 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
             {running.length > 0 && (
               <div className="mb-3 flex gap-2 overflow-x-auto" aria-label="Other timers">
                 {running.map((rt) => (
-                  <button key={rt.step} onClick={() => go(rt.step)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm text-white">
-                    <span className="size-2 rounded-full bg-haldi" aria-hidden />{rt.label}<b className="tabular">{fmt(leftOf(rt))}</b>
+                  <button key={rt.step} onClick={() => go(rt.step)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-leaf-tint px-4 text-sm text-ink">
+                    <span className="size-2 rounded-full bg-leaf" aria-hidden />{rt.label}<b className="tabular">{fmt(leftOf(rt))}</b>
                   </button>
                 ))}
               </div>

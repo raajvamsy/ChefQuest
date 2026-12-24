@@ -17,9 +17,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex flex-col items-center gap-2 px-4">
         {items.map((t) => (
-          <div key={t.id} className="pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-ctl bg-ink px-4 py-2 text-base text-white shadow-lg">
+          <div key={t.id} className="pointer-events-auto flex min-h-12 max-w-md items-center gap-3 rounded-full bg-white px-5 py-2 text-base text-ink shadow-pop">
             <span>{t.text}</span>
-            {t.action && <button className="min-h-11 font-semibold text-haldi" onClick={t.action.onClick}>{t.action.label}</button>}
+            {t.action && <button className="min-h-11 font-semibold text-leaf" onClick={t.action.onClick}>{t.action.label}</button>}
           </div>
         ))}
       </div>
