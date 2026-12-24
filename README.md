@@ -6,19 +6,30 @@ Cook any dish, one step at a time. Say a dish or what's in your fridge, and Chef
 
 - **Next.js 16** (App Router, server actions), React 19, Tailwind 4, TypeScript
 - **Postgres through Drizzle ORM.** Locally it runs PGlite (Postgres in-process, files in `.data/`), so there is nothing to install. Set `DATABASE_URL` and the same code talks to Neon, Supabase or any Postgres.
-- **AI on the server only.** Groq (Qwen 3 32B) first, Gemini 2.5 Flash as fallback. Keys never reach the browser.
+- **AI on the server only, on free tiers.** Groq (gpt-oss-20b), then Gemini 2.5 Flash-Lite, then OpenRouter's free models. Keys never reach the browser.
 - **Google sign-in** with database sessions. Guests can browse, search and cook; saving and the grocery list need an account.
 - **PWA**: installable, with a small service worker.
 
 ## Run it locally
 
+You need Node.js 20 or newer. Nothing else: the database runs inside the app.
+
 ```bash
+git clone https://github.com/raajvamsy/ChefQuest.git
+cd ChefQuest
+git checkout rebuild-v2
 npm install
-cp .env.example .env.local   # optional, everything works without keys
+cp .env.example .env.local   # then paste in the keys you have
 npm run dev
 ```
 
-Open http://localhost:3000. The first start creates the local database and adds 8 starter recipes. Without Google keys, the sign-in page shows a "test cook" button so you can try the signed-in screens.
+Open http://localhost:3000.
+
+- **Database:** the first start creates a Postgres database in `.data/pglite`, runs the migrations and adds 8 starter recipes. It stays between runs, and so does the shared recipe cache. To start fresh, stop the app and delete `.data/`.
+- **Photos of your dishes:** saved in `.data/uploads`.
+- **Sign in:** without Google keys, the sign-in page shows a "test cook" button, so you can try saving, the grocery list, cooking history and My dishes.
+- **Keys:** at least one of `GROQ_API_KEY`, `GEMINI_API_KEY` or `OPENROUTER_API_KEY` turns on new recipes. `PEXELS_API_KEY` adds food photos. All are free.
+- **Production build on your machine:** `npm run build && npm start`.
 
 | Without this key | What happens |
 | --- | --- |
@@ -55,7 +66,7 @@ The shared cache only lasts on Vercel with a real database (`DATABASE_URL`). Wit
 3. In Google Cloud, add `https://<your-domain>/api/auth/callback/google` as a redirect URI.
 4. Deploy. The build migrates and seeds the database.
 
-Without `DATABASE_URL`, a Vercel deployment falls back to PGlite in `/tmp`, which is wiped whenever the function restarts. That's fine for a quick preview, not for real users.
+Without `DATABASE_URL`, a Vercel deployment falls back to PGlite in `/tmp`, which is wiped whenever the function restarts. Vercel also runs pages on separate server copies, each with its own `/tmp`. To keep AI dishes usable there, the browser keeps each recipe it shows in the tab's storage, and a page whose copy hasn't seen the dish gets it from there (`components/recipe-carrier.tsx`, `restore-recipe.tsx`). This only runs without `DATABASE_URL`. Sign-in, saved recipes, the grocery list and dish photos still need a real database there. That's fine for a quick preview, not for real users.
 
 ## Scripts
 

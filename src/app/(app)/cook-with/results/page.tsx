@@ -9,6 +9,8 @@ import { DietMark } from "@/components/ui/diet-mark";
 import { Meta } from "@/components/recipe-card";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { RecipeCarrier } from "@/components/recipe-carrier";
+import { ephemeralDb } from "@/server/db";
 
 export const metadata = { title: "Recipes from what you have" };
 
@@ -75,6 +77,10 @@ async function Ideas({ items, tools, minutes }: { items: string[]; tools: string
 
   return (
     <>
+      {ephemeralDb() && <RecipeCarrier recipes={res.ideas.map((r) => ({
+        id: r.id, title: r.title, description: r.description, cuisine: r.cuisine, diet: r.diet, timeMinutes: r.timeMinutes, difficulty: r.difficulty,
+        imageUrl: r.imageUrl, equipment: r.utensils, pantry: { uses: r.uses, utensils: r.utensils }, detailLevel: "summary",
+      }))} />}
       {res.aiMissing && (
         <div className="mt-6 flex gap-3 rounded-card border-2 border-line bg-white p-4">
           <KeyRound size={22} className="mt-0.5 shrink-0 text-leaf" aria-hidden />

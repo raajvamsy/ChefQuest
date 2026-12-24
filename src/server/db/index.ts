@@ -50,3 +50,10 @@ export function getDb(): Promise<DB> {
 }
 
 export { schema };
+
+/**
+ * True on Vercel without DATABASE_URL: each page runs on its own server copy with its own
+ * temporary database, so a dish made on one page can be missing on the next. The browser then
+ * carries the dish across (see components/recipe-carrier.tsx). Never true with a real database.
+ */
+export const ephemeralDb = () => !process.env.DATABASE_URL && Boolean(process.env.VERCEL);

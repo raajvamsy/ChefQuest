@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { IconLink, ButtonLink } from "@/components/ui/button";
 import { getPrefs } from "@/server/prefs";
 import { searchRecipes, withPhotos } from "@/server/recipes";
-import { getDb, schema } from "@/server/db";
+import { ephemeralDb, getDb, schema } from "@/server/db";
+import { RecipeCarrier } from "@/components/recipe-carrier";
 import { and, eq, inArray } from "drizzle-orm";
 import { allowedDiets } from "@/lib/recipe-utils";
 
@@ -67,6 +68,7 @@ async function Results({ q, ingredients }: { q: string; ingredients: string[] })
 
   return (
     <div className="mt-5">
+      {ephemeralDb() && <RecipeCarrier recipes={recipes.map((r) => ({ ...r, detailLevel: "summary" }))} />}
       {res.correctedFrom && <p className="mb-2 text-sm text-mute">Showing results for <b className="text-ink">{res.query}</b>. You typed {res.correctedFrom}.</p>}
       <ul className="grid gap-3 lg:grid-cols-2">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
     </div>

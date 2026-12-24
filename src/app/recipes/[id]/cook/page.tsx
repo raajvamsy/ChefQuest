@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getRecipe } from "@/server/recipes";
 import { getUser } from "@/server/auth";
-import { getDb, schema } from "@/server/db";
+import { ephemeralDb, getDb, schema } from "@/server/db";
+import { RestoreRecipe } from "@/components/restore-recipe";
 import { and, eq } from "drizzle-orm";
 import { CookMode } from "./cook-mode";
 
@@ -11,7 +12,7 @@ export default async function CookPage({ params, searchParams }: { params: Promi
   const { id } = await params;
   const sp = await searchParams;
   const recipe = await getRecipe(id);
-  if (!recipe) notFound();
+  if (!recipe) { if (ephemeralDb()) return <RestoreRecipe id={id} />; notFound(); }
   if (recipe.detailLevel !== "full" || !recipe.steps.length) redirect(`/recipes/${id}`);
   const user = await getUser();
   let resume: { id: string; step: number; servings: number } | null = null;
