@@ -52,9 +52,9 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
   }
 
   return (
-    <div className="mx-auto max-w-xl pb-32">
-      <div className="relative">
-        <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-72 w-full sm:h-80" />
+    <div className="mx-auto max-w-xl pb-32 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-12 lg:px-8 lg:pb-12 lg:pt-8">
+      <div className="relative lg:sticky lg:top-8">
+        <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-72 w-full sm:h-80 lg:h-[min(600px,calc(100dvh-4rem))] lg:rounded-card lg:shadow-card" />
         <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
           <IconButton label="Back" tone="float" onClick={() => (history.length > 1 ? router.back() : router.push("/home"))}><ArrowLeft size={24} /></IconButton>
           <IconButton label={saved ? "Saved, tap to remove" : "Save recipe"} aria-pressed={saved} tone="float" onClick={onSave} disabled={pending}>
@@ -63,9 +63,9 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
         </div>
       </div>
 
-      <div className="relative -mt-7 rounded-t-sheet bg-bg px-5 pt-6">
+      <div className="relative -mt-7 rounded-t-sheet bg-bg px-5 pt-6 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-2">
         <p className="flex items-center gap-2 text-sm text-mute"><DietMark diet={recipe.diet} size={16} />{dietLabel[recipe.diet]}{recipe.cuisine ? `, ${recipe.cuisine}` : ""}</p>
-        <h1 className="mt-1.5 text-3xl">{recipe.title}</h1>
+        <h1 className="mt-1.5 text-3xl lg:text-4xl">{recipe.title}</h1>
         {recipe.description && <p className="mt-2 text-base text-mute">{recipe.description}</p>}
         <dl className="mt-5 grid grid-cols-3 gap-2.5">
           {([[Clock, "Time", formatMinutes(recipe.timeMinutes)], [BarChart3, "Level", recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)], [ListOrdered, "Steps", ready ? String(recipe.steps.length) : "–"]] as const).map(([Icon, k, v]) => (
@@ -106,16 +106,16 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
               </div>
             </section>
 
-            <details className="group mt-6 rounded-tile bg-surface px-4">
+            <details className="group mt-6 rounded-tile bg-surface px-4 pb-px">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold">
                 Read all {recipe.steps.length} steps first<ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden />
               </summary>
-              <ol className="space-y-4 pb-4">
+              <ol className="space-y-4 pb-5">
                 {recipe.steps.map((s, n) => (
                   <li key={n} className="flex gap-3 text-base"><span className="w-6 shrink-0 font-bold text-leaf tabular">{n + 1}</span><span>{s.text}</span></li>
                 ))}
               </ol>
-              {recipe.tips.length > 0 && <p className="mb-4 rounded-ctl bg-white p-4 text-base"><b>Tip: </b>{recipe.tips[0]}</p>}
+              {recipe.tips.length > 0 && <p className="mb-4 rounded-ctl bg-white p-4 text-base shadow-card"><b>Tip: </b>{recipe.tips[0]}</p>}
             </details>
 
             {recipe.nutrition && (
@@ -134,13 +134,13 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
             {recipe.imageCredit && <p className="mt-4 text-cap text-mute">{recipe.imageCredit}</p>}
           </>
         )}
-      </div>
 
-      {ready && (
-        <div className="safe-b fixed inset-x-0 bottom-0 z-30 bg-white/95 px-5 pt-3 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur">
-          <div className="mx-auto max-w-xl"><ButtonLink href={`${here}/cook?servings=${servings}`} full icon={<Play size={20} fill="currentColor" />}>Start cooking</ButtonLink></div>
-        </div>
-      )}
+        {ready && (
+          <div className="safe-b fixed inset-x-0 bottom-0 z-30 bg-white/95 px-5 pt-3 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur lg:sticky lg:mt-6 lg:bg-white lg:px-0 lg:pb-4 lg:shadow-none">
+            <div className="mx-auto max-w-xl lg:max-w-none"><ButtonLink href={`${here}/cook?servings=${servings}`} full icon={<Play size={20} fill="currentColor" />}>Start cooking</ButtonLink></div>
+          </div>
+        )}
+      </div>
 
       <Sheet open={sheet === "login"} onClose={() => setSheet(null)} title="Sign in to keep this">
         <p className="text-base text-mute">Sign in to save recipes and build your grocery list. You can still cook without signing in.</p>

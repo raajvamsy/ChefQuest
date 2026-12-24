@@ -1,18 +1,20 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Bell, Camera, Check, List, Loader2, Pause, Play, RotateCcw, Sun, SunDim, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Camera, Check, CircleAlert, List, Loader2, Pause, Play, RotateCcw, ShoppingBasket, Sun, SunDim, X } from "lucide-react";
 import type { Recipe } from "@/server/recipes";
 import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
 import { Button, IconButton } from "@/components/ui/button";
 import { RecipeImage } from "@/components/recipe-image";
-import { finishCooking, saveStep, startCooking } from "@/app/actions";
+import { addGrocery, finishCooking, saveStep, startCooking } from "@/app/actions";
+import { useToast } from "@/components/ui/toast";
 import { scaleIngredient } from "@/lib/recipe-utils";
 
 type Timer = { step: number; label: string; total: number; endsAt: number | null; left: number; done: boolean };
 type Check = { verdict: "looks-good" | "not-yet" | "unsure"; message: string } | { error: string };
 
+const spoken = (s: number) => (s < 60 ? `${s} sec` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} sec` : `${s / 60} min`);
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.round(s % 60))).padStart(2, "0")}`;
 
 function beep() {
@@ -39,6 +41,7 @@ async function shrink(file: File): Promise<string> {
 
 export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recipe; servings: number; resume: { id: string; step: number } | null; signedIn: boolean }) {
   const router = useRouter();
+  const toast = useToast();
   const total = recipe.steps.length;
   const key = `cq-cook-${recipe.id}`;
   // -1 is "Get ready". total is "Done".
@@ -46,7 +49,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
   const [sessionId, setSessionId] = useState<string | null>(resume?.id ?? null);
   const [timers, setTimers] = useState<Record<number, Timer>>({});
   const [, tick] = useState(0);
-  const [sheet, setSheet] = useState<null | "ingredients" | "exit">(null);
+  const [sheet, setSheet] = useState<null | "ingredients" | "exit" | "missing">(null);
   const [gathered, setGathered] = useState<number[]>([]);
   const [awake, setAwake] = useState<"on" | "off" | "unsupported">("off");
   const [check, setCheck] = useState<Check | null>(null);
@@ -54,9 +57,20 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
   const [alert, setAlert] = useState<string | null>(null);
   const [eaten, setEaten] = useState(1);
   const [saving, startSave] = useTransition();
+  const [adding, startAdd] = useTransition();
   const lock = useRef<WakeLockSentinel | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const f = servings / (recipe.servings || 1);
+  // On Get ready, a ticked item is one they have. Unticked items are flagged in the steps that use them.
+  const missing = recipe.ingredients.map((_, n) => n).filter((n) => !gathered.includes(n));
+  const startCookingSteps = () => (missing.length > 0 ? setSheet("missing") : go(0));
+  function addMissingToList() {
+    if (!signedIn) { toast("Sign in to keep a grocery list"); return; }
+    startAdd(async () => {
+      for (const n of missing) await addGrocery(recipe.ingredients[n].item);
+      toast(`Added ${missing.length} ${missing.length === 1 ? "item" : "items"} to your grocery list`);
+    });
+  }
 
   // Restore progress after a reload.
   useEffect(() => {
@@ -170,23 +184,38 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
 
   return (
     <div className="min-h-dvh bg-bg text-ink">
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
-        <div className="relative">
-          <RecipeImage src={recipe.imageUrl} alt="" className="h-44 w-full" priority />
-          <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
+      <div className="mx-auto flex min-h-dvh max-w-xl flex-col lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start lg:gap-12 lg:px-8 lg:pt-8">
+        <aside className="relative lg:sticky lg:top-8">
+          <RecipeImage src={recipe.imageUrl} alt="" className="h-44 w-full lg:h-56 lg:rounded-card lg:shadow-card" priority />
+          <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between lg:top-3 lg:inset-x-3">
             <IconButton label="Stop cooking" tone="float" onClick={() => setSheet("exit")}><X size={24} /></IconButton>
-            <IconButton label="All ingredients" tone="float" onClick={() => setSheet("ingredients")}><List size={24} /></IconButton>
+            <IconButton label="All ingredients" tone="float" onClick={() => setSheet("ingredients")} className="lg:hidden"><List size={24} /></IconButton>
           </div>
-        </div>
+          <div className="hidden lg:block">
+            <p className="mt-5 font-display text-xl font-semibold">{recipe.title}</p>
+            <p className="text-sm text-mute">Cooking for {servings}</p>
+            <h2 className="mt-5 font-sans text-sm font-semibold text-mute">Ingredients</h2>
+            <ul className="mt-2 max-h-[calc(100dvh-30rem)] divide-y divide-line overflow-y-auto rounded-tile bg-surface px-4">
+              {recipe.ingredients.map((ing, n) => (
+                <li key={n} className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-base">
+                  <span className="flex items-center gap-2">{ing.item}{step >= 0 && missing.includes(n) && <span className="rounded-full bg-warn-tint px-2 py-0.5 text-cap font-semibold text-warn">Missing</span>}</span>
+                  <b className="shrink-0 tabular">{scaleIngredient(ing, f)}</b>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
 
-        <div className="relative -mt-7 flex-1 rounded-t-sheet bg-bg px-5 pb-44 pt-5">
-          <p className="text-center text-sm font-semibold text-mute">{recipe.title}</p>
+        <div className="relative -mt-7 flex-1 rounded-t-sheet bg-bg px-5 pb-44 pt-5 lg:mt-0 lg:rounded-none lg:px-0 lg:pt-0">
+          <p className="text-center text-sm font-semibold text-mute lg:hidden">{recipe.title}</p>
           <h1 className="sr-only">{stepLabel}</h1>
-          <ol className="mt-3 flex justify-center gap-1.5 overflow-x-auto pb-1" aria-label={stepLabel}>
+          <ol className="mt-3 flex justify-center gap-1.5 overflow-x-auto pb-1 lg:mt-0 lg:justify-start" aria-label={stepLabel}>
             {recipe.steps.map((_, n) => (
-              <li key={n} aria-current={n === step ? "step" : undefined}
-                className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold tabular ${n < step ? "bg-leaf-tint text-leaf" : n === step ? "bg-leaf text-white shadow-cta" : "border-[1.5px] border-line text-mute"}`}>
-                {n < step ? <Check size={16} strokeWidth={3} aria-hidden /> : n + 1}
+              <li key={n} aria-current={n === step ? "step" : undefined}>
+                <button onClick={() => go(n)} aria-label={`Go to step ${n + 1}`}
+                  className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold tabular ${n < step ? "bg-leaf-tint text-leaf" : n === step ? "bg-leaf text-white shadow-cta" : "border-[1.5px] border-line text-mute hover:bg-surface"}`}>
+                  {n < step ? <Check size={16} strokeWidth={3} aria-hidden /> : n + 1}
+                </button>
               </li>
             ))}
           </ol>
@@ -202,29 +231,33 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
           <main>
             {step < 0 && (
               <section className="pt-6">
-                <h2 className="text-3xl">Get ready</h2>
-                <p className="mt-2 text-base text-mute">Put these out before you start. Tap each one as you go. Cooking for {servings}.</p>
-                <ul className="mt-5 space-y-2.5">
+                <h2 className="text-3xl">What do you have?</h2>
+                <p className="mt-2 text-base text-mute">Tick each item you have ready. Anything you leave unticked is marked as missing in the steps that use it. Cooking for {servings}.</p>
+                <ul className="mt-5 grid gap-2.5 lg:grid-cols-2">
                   {recipe.ingredients.map((ing, n) => {
                     const on = gathered.includes(n);
                     return (
                       <li key={n}>
                         <button onClick={() => setGathered(on ? gathered.filter((x) => x !== n) : [...gathered, n])} aria-pressed={on}
-                          className={`flex min-h-14 w-full items-center gap-3 rounded-tile px-4 text-left text-base ${on ? "bg-surface text-mute" : "bg-white shadow-card"}`}>
-                          <span className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-leaf bg-leaf text-white" : "border-control"}`}>{on && <Check size={14} strokeWidth={3} />}</span>
-                          <span className={`flex-1 ${on ? "line-through" : ""}`}>{ing.item}</span>
+                          className={`flex min-h-14 w-full items-center gap-3 rounded-tile border-2 px-4 text-left text-base ${on ? "border-leaf bg-leaf-tint" : "border-transparent bg-white shadow-card"}`}>
+                          <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${on ? "border-leaf bg-leaf text-white" : "border-control"}`}>{on && <Check size={14} strokeWidth={3} />}</span>
+                          <span className="flex-1">{ing.item}</span>
                           <b className="font-bold tabular">{scaleIngredient(ing, f)}</b>
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-                {recipe.equipment.length > 0 && <p className="mt-5 text-base text-mute">You’ll also need: {recipe.equipment.join(", ")}.</p>}
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-base text-mute" aria-live="polite">{missing.length === 0 ? "You have everything." : `${recipe.ingredients.length - missing.length} of ${recipe.ingredients.length} ticked`}</p>
+                  {missing.length > 0 && <button onClick={() => setGathered(recipe.ingredients.map((_, n) => n))} className="min-h-11 px-1 text-base font-semibold text-leaf">I have everything</button>}
+                </div>
+                {recipe.equipment.length > 0 && <p className="mt-3 text-base text-mute">You’ll also need: {recipe.equipment.join(", ")}.</p>}
               </section>
             )}
 
             {s && (
-              <section className="pt-6" aria-live="polite">
+              <section className="pt-6 lg:max-w-2xl" aria-live="polite">
                 <p className="text-sm font-bold text-leaf">{stepLabel}</p>
                 <p className="mt-1.5 font-display text-step font-semibold">{s.text}</p>
 
@@ -234,54 +267,72 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                     <ul className="mt-2 divide-y divide-line rounded-tile bg-surface px-4">
                       {s.uses.filter((n) => recipe.ingredients[n]).map((n) => {
                         const ing = recipe.ingredients[n];
-                        return <li key={n} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base"><span>{ing.item}</span><b className="tabular">{scaleIngredient(ing, f)}</b></li>;
+                        const gone = missing.includes(n);
+                        return (
+                          <li key={n} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base">
+                            <span className={`flex items-center gap-2 ${gone ? "text-mute" : ""}`}>{ing.item}{gone && <span className="rounded-full bg-warn-tint px-2 py-0.5 text-cap font-semibold text-warn">Missing</span>}</span>
+                            <b className="tabular">{scaleIngredient(ing, f)}</b>
+                          </li>
+                        );
                       })}
                     </ul>
+                    {s.uses.some((n) => missing.includes(n)) && (
+                      <p className="mt-2 flex gap-2 rounded-tile bg-warn-tint p-3 text-base text-warn">
+                        <CircleAlert size={20} className="mt-0.5 shrink-0" aria-hidden />
+                        <span className="text-ink">You marked {s.uses.filter((n) => missing.includes(n)).map((n) => recipe.ingredients[n].item.split(",")[0].toLowerCase()).join(" and ")} as missing. Leave it out of this step, or use something similar you have.</span>
+                      </p>
+                    )}
                   </div>
                 )}
 
                 {s.timerSeconds ? (
-                  <div className="mt-4 flex items-center gap-4 rounded-card bg-white p-4 shadow-card">
-                    <div className="relative grid size-20 shrink-0 place-items-center">
-                      <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
-                        <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" className="stroke-surface" />
-                        <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-leaf" strokeDasharray={220} strokeDashoffset={220 * (1 - ring)} />
-                      </svg>
-                      {!t || t.done ? (
-                        <button aria-label={t?.done ? "Start the timer again" : "Start timer"} onClick={() => startTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={24} fill="currentColor" /></button>
-                      ) : t.endsAt ? (
-                        <button aria-label="Pause timer" onClick={() => pauseTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Pause size={24} fill="currentColor" /></button>
-                      ) : (
-                        <button aria-label="Resume timer" onClick={() => startTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={24} fill="currentColor" /></button>
-                      )}
+                  <div className={`mt-4 rounded-card p-4 ${t && t.endsAt ? "border-2 border-leaf bg-leaf-tint" : "bg-white shadow-card"}`}>
+                    <div className="flex items-center gap-4">
+                      <div className="relative grid size-20 shrink-0 place-items-center">
+                        <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
+                          <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" className={t && t.endsAt ? "stroke-white" : "stroke-surface"} />
+                          <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-leaf transition-[stroke-dashoffset] duration-500" strokeDasharray={220} strokeDashoffset={220 * (1 - ring)} />
+                        </svg>
+                        {t && t.endsAt ? (
+                          <button aria-label="Pause timer" onClick={() => pauseTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Pause size={24} fill="currentColor" /></button>
+                        ) : (
+                          <button aria-label={t && !t.done ? "Resume timer" : "Start timer"} onClick={() => startTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={24} fill="currentColor" /></button>
+                        )}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold text-mute">{s.timerLabel || "Timer"}{" · "}<span className={t && t.endsAt ? "text-leaf" : ""}>{t?.done ? "Time’s up" : t?.endsAt ? "Running" : t ? "Paused" : "Not started"}</span></p>
+                        <p className="font-display text-timer font-bold tabular" role="timer" aria-live="off">{fmt(t ? leftOf(t) : s.timerSeconds)}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm text-mute">{t?.done ? "Time’s up" : s.timerLabel || "Timer"}</p>
-                      <p className="font-display text-timer font-bold tabular" role="timer" aria-live="off">{fmt(t ? leftOf(t) : s.timerSeconds)}</p>
-                      {t && !t.done && (
-                        <div className="mt-1 flex gap-2">
-                          <button onClick={() => addMinute(step)} className="min-h-10 rounded-full bg-surface px-3.5 text-sm font-semibold hover:bg-surface-2">+1 min</button>
-                          {!t.endsAt && <button onClick={() => resetTimer(step)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-semibold hover:bg-surface-2"><RotateCcw size={15} aria-hidden />Reset</button>}
-                        </div>
-                      )}
-                    </div>
+                    {!t || t.done ? (
+                      <Button full className="mt-4" onClick={() => startTimer(step)} icon={<Play size={20} fill="currentColor" />}>
+                        {t?.done ? "Start again" : `Start ${spoken(s.timerSeconds)} timer`}
+                      </Button>
+                    ) : (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {t.endsAt
+                          ? <button onClick={() => pauseTimer(step)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-base font-semibold shadow-card"><Pause size={16} aria-hidden />Pause</button>
+                          : <button onClick={() => startTimer(step)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-leaf px-4 text-base font-semibold text-white"><Play size={16} fill="currentColor" aria-hidden />Resume</button>}
+                        <button onClick={() => addMinute(step)} className="min-h-11 rounded-full bg-white px-4 text-base font-semibold shadow-card">+1 min</button>
+                        <button onClick={() => resetTimer(step)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-base font-semibold shadow-card"><RotateCcw size={16} aria-hidden />Reset</button>
+                      </div>
+                    )}
+                    {t && t.endsAt && <p className="mt-3 text-sm text-mute">You can move to the next step. This timer keeps running and rings when it’s done.</p>}
                   </div>
                 ) : null}
 
-                {s.visualCheck && (
-                  <div className="mt-4">
+                <div className="mt-4">
                     <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" id="photo" onChange={(e) => onPhoto(e.target.files?.[0])} />
                     <label htmlFor="photo" className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line px-4 text-base font-semibold hover:bg-surface">
                       {checking ? <Loader2 size={20} className="animate-spin text-leaf" /> : <Camera size={20} className="text-leaf" />}
-                      {checking ? "Checking your photo…" : "Not sure? Check with a photo"}
+                      {checking ? "Checking your photo…" : s.visualCheck ? "Not sure it’s right? Check with a photo" : "Check this step with a photo"}
                     </label>
                     {check && (
                       <div className={`mt-3 rounded-tile p-4 text-base ${"error" in check ? "bg-surface" : check.verdict === "looks-good" ? "bg-good-tint text-good" : "bg-warn-tint text-warn"}`}>
                         {"error" in check ? check.error : (<><b className="block">{check.verdict === "looks-good" ? "Looks right" : check.verdict === "not-yet" ? "Not quite yet" : "I can’t tell from this photo"}</b><span className="text-ink">{check.message}</span></>)}
                       </div>
                     )}
-                  </div>
-                )}
+                </div>
               </section>
             )}
 
@@ -301,7 +352,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
         </div>
 
         <footer className="safe-b fixed inset-x-0 bottom-0 bg-white/95 pt-3 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur">
-          <div className="mx-auto max-w-xl px-5">
+          <div className="mx-auto max-w-xl px-5 lg:grid lg:max-w-6xl lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12 lg:px-8"><div className="hidden lg:block" /><div className="lg:max-w-2xl">
             {running.length > 0 && (
               <div className="mb-3 flex gap-2 overflow-x-auto" aria-label="Other timers">
                 {running.map((rt) => (
@@ -323,7 +374,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                 <button aria-label="Previous step" onClick={() => go(step - 1)} className="grid size-16 shrink-0 place-items-center rounded-full bg-surface hover:bg-surface-2"><ArrowLeft size={26} /></button>
               )}
               {step < total ? (
-                <Button size="xl" full onClick={() => go(step + 1)} icon={null}>
+                <Button size="xl" full onClick={() => (step < 0 ? startCookingSteps() : go(step + 1))} icon={null}>
                   {step < 0 ? "Start step 1" : step === total - 1 ? "Finish" : "Next step"}<ArrowRight size={24} aria-hidden />
                 </Button>
               ) : (
@@ -334,7 +385,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                 })}>{signedIn && recipe.nutrition ? "Save and finish" : "Finish"}</Button>
               )}
             </div>
-          </div>
+          </div></div>
         </footer>
       </div>
 
@@ -346,6 +397,18 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
             </li>
           ))}
         </ul>
+      </Sheet>
+
+      <Sheet open={sheet === "missing"} onClose={() => setSheet(null)} title={`${missing.length} ${missing.length === 1 ? "item isn’t" : "items aren’t"} ticked`}>
+        <p className="text-base text-mute">I’ll mark these as missing in the steps that use them, so you can leave them out or swap in something similar.</p>
+        <ul className="mt-4 divide-y divide-line rounded-tile bg-surface px-4">
+          {missing.map((n) => <li key={n} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base"><span>{recipe.ingredients[n].item}</span><b className="tabular">{scaleIngredient(recipe.ingredients[n], f)}</b></li>)}
+        </ul>
+        <div className="mt-6 flex flex-col gap-3">
+          <Button full onClick={() => { setSheet(null); go(0); }}>Start without them</Button>
+          <Button variant="secondary" full onClick={() => { setGathered(recipe.ingredients.map((_, n) => n)); setSheet(null); go(0); }}>I have them, start</Button>
+          <Button variant="ghost" full disabled={adding} onClick={addMissingToList} icon={<ShoppingBasket size={20} />}>Add them to my grocery list</Button>
+        </div>
       </Sheet>
 
       <Sheet open={sheet === "exit"} onClose={() => setSheet(null)} title="Stop cooking?">
