@@ -128,8 +128,9 @@ export type PantryResult = { ideas: PantryCard[]; aiMissing?: boolean; failed?: 
 async function savedMatches(have: string[], diets: Diet[]): Promise<PantryCard[]> {
   const db = await getDb();
   const rows = await db.select().from(schema.recipes).where(and(eq(schema.recipes.detailLevel, "full"), inArray(schema.recipes.diet, diets)));
-  const words = have.map((h) => h.toLowerCase());
-  const has = (item: string) => words.some((w) => norm(item).includes(w) || w.includes(norm(item).split(" ").pop() ?? "~"));
+  const SAME: string[][] = [["rava", "rawa", "semolina", "sooji", "suji"], ["curd", "yogurt", "yoghurt", "dahi"], ["coriander leaves", "coriander", "cilantro", "kothimeera"], ["besan", "gram flour"], ["green chilli", "green chillies", "chilli", "chillies"], ["tomato", "tomatoes"], ["onion", "onions"], ["chickpeas", "chana", "chole"], ["okra", "bhindi"], ["spinach", "palak"], ["wheat flour", "atta"], ["eggs", "egg"]];
+  const words = have.flatMap((h) => { const w = h.toLowerCase(); return SAME.find((g) => g.includes(w)) ?? [w]; });
+  const has = (item: string) => { const n = norm(item); return words.some((w) => n.includes(w)); };
   return rows.map((r) => {
     const needed = r.ingredients.filter((i) => !isBasic(i.item));
     const uses = needed.filter((i) => has(i.item)).map((i) => norm(i.item));
@@ -179,4 +180,12 @@ export async function pantryIdeas(opts: { ingredients: string[]; utensils: strin
     }),
     saved,
   };
+}
+
+/** Complete recipes for browsing on Home. */
+export async function readyRecipes(diet?: Diet | null, limit = 6): Promise<RecipeCard[]> {
+  const db = await getDb();
+  return db.select(cardCols).from(schema.recipes)
+    .where(and(eq(schema.recipes.detailLevel, "full"), inArray(schema.recipes.diet, allowedDiets(diet))))
+    .orderBy(schema.recipes.title).limit(limit);
 }

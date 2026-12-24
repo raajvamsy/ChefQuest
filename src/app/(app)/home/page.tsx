@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ChevronRight, Refrigerator, RotateCcw } from "lucide-react";
 import { SearchBox } from "@/components/search-box";
-import { FeatureCard } from "@/components/recipe-card";
+import { FeatureCard, RecipeRow } from "@/components/recipe-card";
 import { DietMark } from "@/components/ui/diet-mark";
 import { getUser } from "@/server/auth";
 import { getPrefs } from "@/server/prefs";
-import { tonightPick, withPhotos } from "@/server/recipes";
+import { readyRecipes, tonightPick, withPhotos } from "@/server/recipes";
 import { activeCookSession } from "@/server/me";
 
 export const metadata = { title: "Cook" };
@@ -19,8 +19,9 @@ const dietLine = { veg: "Vegetarian recipes only", egg: "Vegetarian and egg reci
 
 export default async function Home() {
   const [user, prefs] = await Promise.all([getUser(), getPrefs()]);
-  const [pick, active] = await Promise.all([tonightPick(prefs.diet), user ? activeCookSession(user.id) : null]);
+  const [pick, active, ready] = await Promise.all([tonightPick(prefs.diet), user ? activeCookSession(user.id) : null, readyRecipes(prefs.diet, 7)]);
   const [tonight] = pick ? await withPhotos([pick]) : [null];
+  const more = ready.filter((r) => r.id !== tonight?.id).slice(0, 6);
   const first = user?.name?.split(" ")[0];
 
   return (
@@ -64,6 +65,13 @@ export default async function Home() {
         <section className="mt-8 lg:mt-0" aria-labelledby="tonight">
           <h2 id="tonight" className="mb-3 font-sans text-base font-semibold">Tonight, try</h2>
           <FeatureCard r={tonight} />
+        </section>
+      )}
+
+      {more.length > 0 && (
+        <section className="mt-10 lg:col-span-2" aria-labelledby="ready">
+          <h2 id="ready" className="mb-3 font-sans text-base font-semibold">Ready to cook</h2>
+          <ul className="grid gap-3 lg:grid-cols-2">{more.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
         </section>
       )}
     </div>

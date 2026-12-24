@@ -175,7 +175,7 @@ export function CookWithForm({ diet }: { diet: Diet | null }) {
       )}
 
       <div className="h-28 lg:h-0" />
-      <div className="fixed inset-x-0 bottom-[84px] z-30 bg-gradient-to-t from-white via-white/95 to-white/0 px-5 pb-3 pt-6 lg:static lg:mt-8 lg:bg-none lg:px-0 lg:pt-0">
+      <div className="fixed inset-x-0 bottom-[84px] z-30 bg-gradient-to-t from-white via-white/95 to-white/0 px-5 pb-3 pt-6 lg:sticky lg:bottom-0 lg:mt-8 lg:px-0 lg:pb-6 lg:pt-8">
         <div className="mx-auto max-w-xl lg:mx-0 lg:max-w-sm">
           <Button full disabled={next.disabled} onClick={next.run}>{next.label}{!next.disabled && <ArrowRight size={20} aria-hidden />}</Button>
         </div>
