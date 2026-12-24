@@ -3,8 +3,8 @@ import { mkdir, readFile, writeFile, unlink } from "fs/promises";
 import path from "path";
 
 /**
- * Where uploaded photos live. Today: files on this machine. Later: Vercel Blob or Supabase Storage,
- * by adding another Store and choosing it here. Nothing else in the app needs to change.
+ * Where uploaded photos live: Supabase Storage when it is set up, files on this machine otherwise.
+ * Another store only needs these three methods.
  */
 export interface Store {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
@@ -34,49 +34,66 @@ class DiskStore implements Store {
   }
 }
 
-/** False on Vercel until a Vercel Blob store is connected, since /tmp there is wiped. */
-export const photoStorageReady = () => !process.env.VERCEL || Boolean(process.env.UPLOADS_DIR || process.env.BLOB_READ_WRITE_TOKEN);
+/** False on Vercel until Supabase Storage is set up, since /tmp there is wiped. */
+export const photoStorageReady = () => !process.env.VERCEL || Boolean(process.env.UPLOADS_DIR) || supabaseConfigured();
 
 /**
- * Vercel Blob, used when BLOB_READ_WRITE_TOKEN is set (connecting a Blob store to the Vercel project adds it).
- * Photos are stored as private blobs and only ever reach people through the app's own photo route,
- * which checks who is asking. If the store was created as public, the same paths are used with a
- * random part in each name, and they are still only shown through that route.
+ * Supabase Storage, used when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set (server only, never
+ * sent to the browser). Photos go in a private bucket that the app creates the first time it needs it.
+ * Nobody can open a photo straight from Supabase: they only reach people through the app's photo
+ * route, which checks who is asking.
  */
-class BlobStore implements Store {
-  private access: "private" | "public" = process.env.BLOB_ACCESS === "public" ? "public" : "private";
+class SupabaseStore implements Store {
+  private base = process.env.SUPABASE_URL!.replace(/\/+$/, "") + "/storage/v1";
+  private key = (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)!;
+  private bucket = process.env.SUPABASE_PHOTO_BUCKET || "dish-photos";
+  private ready: Promise<void> | null = null;
+
+  private headers(extra: Record<string, string> = {}) {
+    // Older keys are JWTs and also go in Authorization; newer sb_secret_ keys only go in apikey.
+    return { apikey: this.key, ...(this.key.startsWith("eyJ") ? { Authorization: `Bearer ${this.key}` } : {}), ...extra };
+  }
+  private path(key: string) {
+    return key.split("/").map(encodeURIComponent).join("/");
+  }
+  /** Makes the private bucket once. "Already exists" counts as done. */
+  private ensureBucket() {
+    this.ready ??= (async () => {
+      const res = await fetch(`${this.base}/bucket`, {
+        method: "POST", headers: this.headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ id: this.bucket, name: this.bucket, public: false, file_size_limit: 3 * 1024 * 1024, allowed_mime_types: ["image/jpeg", "image/png", "image/webp"] }),
+      });
+      if (!res.ok && res.status !== 409) {
+        const text = await res.text();
+        if (!/already exists|duplicate/i.test(text)) { this.ready = null; throw new Error(`Supabase Storage bucket: ${res.status}`); }
+      }
+    })();
+    return this.ready;
+  }
   async put(key: string, bytes: Uint8Array, contentType: string) {
-    const { put } = await import("@vercel/blob");
-    const opts = { contentType, addRandomSuffix: false, cacheControlMaxAge: 31536000 } as const;
-    try {
-      await put(key, Buffer.from(bytes), { ...opts, access: this.access });
-    } catch (e) {
-      // A public store refuses private blobs: switch once and try again.
-      if (this.access === "private" && /public|access/i.test(String(e))) {
-        this.access = "public";
-        await put(key, Buffer.from(bytes), { ...opts, access: "public" });
-      } else throw e;
-    }
+    await this.ensureBucket();
+    const res = await fetch(`${this.base}/object/${this.bucket}/${this.path(key)}`, {
+      method: "POST", headers: this.headers({ "Content-Type": contentType, "x-upsert": "false", "cache-control": "max-age=31536000" }),
+      body: Buffer.from(bytes),
+    });
+    if (!res.ok) throw new Error(`Supabase Storage upload: ${res.status}`);
   }
   async get(key: string) {
-    const { get } = await import("@vercel/blob");
-    for (const access of [this.access, this.access === "private" ? "public" : "private"] as const) {
-      try {
-        const r = await get(key, { access });
-        if (r && r.statusCode === 200) return new Uint8Array(await new Response(r.stream).arrayBuffer());
-      } catch {}
-    }
-    return null;
+    const res = await fetch(`${this.base}/object/authenticated/${this.bucket}/${this.path(key)}`, { headers: this.headers() });
+    return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
   }
   async remove(key: string) {
-    const { del } = await import("@vercel/blob");
-    try { await del(key); } catch {}
+    await fetch(`${this.base}/object/${this.bucket}`, {
+      method: "DELETE", headers: this.headers({ "Content-Type": "application/json" }), body: JSON.stringify({ prefixes: [key] }),
+    }).catch(() => {});
   }
 }
 
+const supabaseConfigured = () => Boolean(process.env.SUPABASE_URL && (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY));
+
 let store: Store | null = null;
 export function getStore(): Store {
-  if (!store && process.env.BLOB_READ_WRITE_TOKEN) store = new BlobStore();
+  if (!store && supabaseConfigured()) store = new SupabaseStore();
   if (!store) {
     const root = process.env.UPLOADS_DIR || (process.env.VERCEL ? "/tmp/chefquest-uploads" : path.join(process.cwd(), ".data", "uploads"));
     store = new DiskStore(path.resolve(root));

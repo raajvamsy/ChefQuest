@@ -59,7 +59,7 @@ Recipes can be read in English, Hindi, Telugu, Tamil, Kannada, Malayalam, Marath
 ## Photos
 
 - **Recipe photos:** Pexels by dish name, then by kind of dish (curry, dosa, biryani). Every search is saved in `photo_cache` and the photo is saved on the recipe, so each dish is looked up once for everyone. With nothing found, a card is drawn in the dish's colour with an icon for its kind (`src/components/recipe-image.tsx`).
-- **Photos of dishes people cook:** added on the finish screen of cooking mode, shrunk in the browser (long side 1600px, JPEG), checked by their first bytes, 3 MB at most. They show in Profile, under My dishes, and only the person who took them can open them. Files go through `src/server/storage`: Vercel Blob (private blobs) when `BLOB_READ_WRITE_TOKEN` is set, local disk otherwise. On Vercel without a Blob store, the photo step is hidden, because `/tmp` is wiped. Photos are served by the app with a year-long browser cache, which keeps Blob downloads low.
+- **Photos of dishes people cook:** added on the finish screen of cooking mode, shrunk in the browser (long side 1600px, JPEG), checked by their first bytes, 3 MB at most. They show in Profile, under My dishes, and only the person who took them can open them. Files go through `src/server/storage`: a private Supabase Storage bucket when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (the app creates the bucket), local disk otherwise. On Vercel without Supabase Storage, the photo step is hidden, because `/tmp` is wiped. Photos are served by the app with a year-long browser cache, which keeps storage downloads low.
 
 ## Database
 
