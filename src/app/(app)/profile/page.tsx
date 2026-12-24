@@ -16,7 +16,7 @@ export default async function Profile() {
   const [week, history] = user ? await Promise.all([nutritionWeek(user.id), cookHistory(user.id)]) : [null, []];
 
   return (
-    <div className="pt-4">
+    <div className="pt-4 lg:max-w-3xl lg:pt-8">
       <h1 className="text-3xl">{user ? user.name : "Profile"}</h1>
       {user ? <p className="mt-1 text-base text-mute">{user.email}</p> : (
         <div className="mt-4 rounded-card bg-surface p-5">
@@ -31,7 +31,7 @@ export default async function Profile() {
           {week && week.meals > 0 ? (
             <>
               <p className="mt-1 text-base text-mute">{week.meals} {week.meals === 1 ? "meal" : "meals"} cooked in the last 7 days</p>
-              <dl className="mt-3 grid grid-cols-2 gap-3">
+              <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {([["Calories", week.calories, "kcal"], ["Protein", week.protein, "g"], ["Carbs", week.carbs, "g"], ["Fat", week.fat, "g"]] as const).map(([k, v, u]) => (
                   <div key={k} className="rounded-tile bg-surface p-4"><dt className="text-sm text-mute">{k}</dt><dd className="mt-1 text-2xl font-bold tabular">{Math.round(v)}<span className="text-sm font-medium text-mute"> {u}</span></dd></div>
                 ))}

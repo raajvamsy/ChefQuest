@@ -24,7 +24,7 @@ export default async function CollectionPage({ params }: { params: Promise<{ id:
         <EmptyState icon={<FolderOpen size={28} />} title="No recipes here yet" body="Open a recipe, tap the bookmark, then choose Add to collection."
           action={<ButtonLink href="/saved" variant="secondary" full>Back to Saved</ButtonLink>} />
       ) : (
-        <ul className="mt-4 space-y-3">{col.recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+        <ul className="mt-4 grid gap-3 lg:grid-cols-2">{col.recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
       )}
     </div>
   );

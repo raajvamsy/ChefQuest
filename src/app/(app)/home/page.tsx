@@ -24,37 +24,44 @@ export default async function Home() {
   const first = user?.name?.split(" ")[0];
 
   return (
-    <div className="pt-4">
-      <p className="text-sm text-mute">{greeting()}{first ? `, ${first}` : ""}</p>
-      <h1 className="mt-1 text-3xl">What do you want to cook?</h1>
+    <div className="pt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start lg:gap-10 lg:pt-8">
+      <div>
+        <p className="text-sm text-mute">{greeting()}{first ? `, ${first}` : ""}</p>
+        <h1 className="mt-1 text-3xl lg:text-4xl">What do you want to cook?</h1>
 
-      <div className="mt-6"><SearchBox /></div>
+        {active && (
+          <Link href={`/recipes/${active.s.recipeId}/cook?resume=${active.s.id}`}
+            className="mt-5 flex min-h-16 items-center gap-4 rounded-card border-2 border-leaf bg-leaf-tint px-4 py-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf text-white"><RotateCcw size={22} aria-hidden /></span>
+            <span className="flex-1"><b className="block text-base font-semibold">Continue cooking</b>
+              <span className="text-sm text-mute">{active.title}, step {active.s.currentStep + 1} of {active.stepCount}</span></span>
+            <ChevronRight className="text-leaf" aria-hidden />
+          </Link>
+        )}
 
-      <Link href="/onboarding?edit=1" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-mute hover:text-ink">
-        {prefs.diet ? <DietMark diet={prefs.diet} size={16} /> : null}
-        {prefs.diet ? dietLine[prefs.diet] : "Set what you eat"}
-        <span className="sr-only">, change</span>
-      </Link>
-
-      {active ? (
-        <Link href={`/recipes/${active.s.recipeId}/cook?resume=${active.s.id}`}
-          className="mt-5 flex min-h-16 items-center gap-4 rounded-card border-2 border-leaf bg-leaf-tint px-4 py-3.5">
-          <span className="grid size-11 shrink-0 place-items-center rounded-full bg-leaf text-white"><RotateCcw size={22} aria-hidden /></span>
-          <span className="flex-1"><b className="block text-base font-semibold">Continue cooking</b>
-            <span className="text-sm text-mute">{active.title}, step {active.s.currentStep + 1} of {active.stepCount}</span></span>
-          <ChevronRight className="text-leaf" aria-hidden />
+        <Link href="/cook-with" className="group mt-5 block rounded-card bg-leaf p-5 text-white shadow-cta hover:bg-leaf-dark">
+          <span className="flex items-center gap-4">
+            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-white/15"><Refrigerator size={26} aria-hidden /></span>
+            <span className="flex-1">
+              <b className="block font-display text-xl font-semibold">Cook with what I have</b>
+              <span className="text-base text-white/90">Pick your ingredients and utensils, get recipes that use only those.</span>
+            </span>
+            <ChevronRight size={24} className="shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
+          </span>
         </Link>
-      ) : (
-        <Link href="/pantry" className="mt-5 flex min-h-16 items-center gap-4 rounded-card bg-surface px-4 py-3 hover:bg-surface-2">
-          <Refrigerator size={28} className="shrink-0 text-leaf" aria-hidden />
-          <span className="flex-1"><b className="block text-base font-semibold">Cook with what I have</b>
-            <span className="text-sm text-mute">Tell me your ingredients</span></span>
-          <ChevronRight className="text-mute" aria-hidden />
+
+        <p className="mt-6 text-sm font-semibold text-mute">Or find a dish by name</p>
+        <div className="mt-2"><SearchBox /></div>
+
+        <Link href="/onboarding?edit=1" className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm text-mute hover:text-ink">
+          {prefs.diet ? <DietMark diet={prefs.diet} size={16} /> : null}
+          {prefs.diet ? dietLine[prefs.diet] : "Set what you eat"}
+          <span className="font-semibold text-leaf">Change</span>
         </Link>
-      )}
+      </div>
 
       {tonight && (
-        <section className="mt-8" aria-labelledby="tonight">
+        <section className="mt-8 lg:mt-0" aria-labelledby="tonight">
           <h2 id="tonight" className="mb-3 font-sans text-base font-semibold">Tonight, try</h2>
           <FeatureCard r={tonight} />
         </section>

@@ -103,6 +103,32 @@ Return {"recipes":[{"title":"","description":"one sentence on why it is good","c
   return list.map((r) => Summary.safeParse(r)).filter((r) => r.success).map((r) => r.data);
 }
 
+// ---------- from what you have ----------
+const PantryIdea = Summary.extend({
+  uses: z.array(z.string()).catch([]),
+  utensils: z.array(z.string()).catch([]),
+});
+export type PantryIdea = z.infer<typeof PantryIdea>;
+
+export async function generateFromPantry(opts: { ingredients: string[]; utensils: string[]; maxMinutes: number | null; diet?: Diet | null; count?: number }) {
+  const { ingredients, utensils, maxMinutes, diet, count = 4 } = opts;
+  const rule = dietWords(diet);
+  const prompt = `You are an experienced Indian home cook helping someone decide what to cook right now.
+They have ONLY these ingredients: ${ingredients.join(", ")}.
+They can also use basics: salt, oil or ghee, water, sugar, turmeric, red chilli powder, mustard and cumin seeds.
+They can ONLY cook with: ${utensils.length ? utensils.join(", ") : "a stove with one pan and one pot"}.
+${maxMinutes ? `It must be ready in ${maxMinutes} minutes or less, counting prep.` : ""}
+${rule ? `Every recipe must be ${rule}.` : ""}
+Suggest ${count} different, real dishes that need nothing else. Do not add any ingredient that is not listed or a basic. Prefer dishes that use most of what they have, and vary the style (dry, gravy, rice or bread, snack).
+For each, "uses" lists the ingredients from their list that the dish uses, and "utensils" lists which of their utensils it needs.
+Write plain, friendly English. Titles in sentence case, no emoji.
+Return {"recipes":[{"title":"","description":"one sentence on what it is","cuisine":"e.g. Andhra","diet":"veg|egg|non-veg","timeMinutes":25,"difficulty":"Easy|Medium|Hard","imageQuery":"2-4 English words to find a photo of the finished dish","uses":[""],"utensils":[""]}]}`;
+  const raw = (await json(prompt)) as { recipes?: unknown[] } | unknown[];
+  const list = Array.isArray(raw) ? raw : raw?.recipes ?? [];
+  return list.map((r) => PantryIdea.safeParse(r)).filter((r) => r.success).map((r) => r.data)
+    .filter((r) => !maxMinutes || r.timeMinutes <= maxMinutes + 5);
+}
+
 // ---------- details ----------
 const Aisles = ["Vegetables & fruit", "Dairy & eggs", "Meat & fish", "Grains & flours", "Spices & masalas", "Oils & condiments", "Other"] as const;
 const Details = z.object({

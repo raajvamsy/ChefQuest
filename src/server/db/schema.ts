@@ -65,6 +65,8 @@ export const recipes = pgTable("recipes", {
   imageCredit: text("image_credit"),
   imageQuery: text("image_query"),
   /** "summary" rows only have the card fields; details are generated on first open. */
+  /** Set when the recipe was made for what someone has: details must stick to these. */
+  pantry: jsonb("pantry").$type<{ ingredients: string[]; utensils: string[]; maxMinutes: number | null; uses?: string[] } | null>(),
   detailLevel: text("detail_level").$type<"summary" | "full">().notNull().default("summary"),
   source: text("source").$type<"seed" | "ai">().notNull().default("ai"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

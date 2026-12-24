@@ -15,7 +15,7 @@ export default async function Saved() {
   if (!user) {
     return (
       <>
-        <h1 className="pt-4 text-3xl">Saved</h1>
+        <h1 className="pt-4 text-3xl lg:pt-8">Saved</h1>
         <EmptyState icon={<Bookmark size={28} />} title="Keep recipes you like" body="Sign in, then tap the bookmark on any recipe to find it here."
           action={<ButtonLink href="/login?next=/saved" full>Sign in</ButtonLink>} />
       </>
@@ -23,7 +23,7 @@ export default async function Saved() {
   }
   const [recipes, cols] = await Promise.all([savedRecipes(user.id), listCollections(user.id)]);
   return (
-    <div className="pt-4">
+    <div className="pt-4 lg:pt-8">
       <h1 className="text-3xl">Saved</h1>
       {recipes.length === 0 ? (
         <EmptyState icon={<Bookmark size={28} />} title="Nothing saved yet" body="Tap the bookmark on any recipe to keep it here."
@@ -54,7 +54,7 @@ export default async function Saved() {
           </section>
           <section className="mt-8" aria-labelledby="all">
             <h2 id="all" className="text-xl">All saved</h2>
-            <ul className="mt-2 space-y-3">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+            <ul className="mt-2 grid gap-3 lg:grid-cols-2">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
           </section>
         </>
       )}

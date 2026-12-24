@@ -67,15 +67,11 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
         <p className="flex items-center gap-2 text-sm text-mute"><DietMark diet={recipe.diet} size={16} />{dietLabel[recipe.diet]}{recipe.cuisine ? `, ${recipe.cuisine}` : ""}</p>
         <h1 className="mt-1.5 text-3xl lg:text-4xl">{recipe.title}</h1>
         {recipe.description && <p className="mt-2 text-base text-mute">{recipe.description}</p>}
-        <dl className="mt-5 grid grid-cols-3 gap-2.5">
-          {([[Clock, "Time", formatMinutes(recipe.timeMinutes)], [BarChart3, "Level", recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)], [ListOrdered, "Steps", ready ? String(recipe.steps.length) : "–"]] as const).map(([Icon, k, v]) => (
-            <div key={k} className="rounded-tile bg-surface px-3 py-3">
-              <Icon size={20} className="text-leaf" aria-hidden />
-              <dt className="mt-1.5 text-cap text-mute">{k}</dt>
-              <dd className="text-base font-bold">{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-base">
+          <span className="inline-flex items-center gap-2"><Clock size={18} className="text-leaf" aria-hidden />{formatMinutes(recipe.timeMinutes)}</span>
+          <span className="inline-flex items-center gap-2"><BarChart3 size={18} className="text-leaf" aria-hidden />{recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)}</span>
+          {ready && <span className="inline-flex items-center gap-2"><ListOrdered size={18} className="text-leaf" aria-hidden />{recipe.steps.length} steps</span>}
+        </p>
 
         {!ready ? (
           <p className="mt-8 rounded-tile bg-surface p-4 text-base">The full recipe isn’t ready yet. Check your connection and open it again in a moment.</p>

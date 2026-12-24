@@ -5,15 +5,16 @@ import { formatMinutes } from "@/lib/recipe-utils";
 import { DietMark } from "./ui/diet-mark";
 import { RecipeImage } from "./recipe-image";
 
-/** Time and difficulty as small chips. */
-export function Meta({ minutes, difficulty, extra }: { minutes: number; difficulty: string; extra?: string; size?: "sm" | "base" }) {
-  const chip = "inline-flex min-h-7 items-center gap-1.5 rounded-full bg-surface px-2.5 text-cap font-semibold text-mute";
+/** Time and difficulty as one quiet line. Plain text, so it never looks tappable. */
+export function Meta({ minutes, difficulty, extra, size = "sm" }: { minutes: number; difficulty: string; extra?: string; size?: "sm" | "base" }) {
+  const text = size === "base" ? "text-base" : "text-sm";
+  const icon = size === "base" ? 18 : 15;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className={chip}><Clock size={15} aria-hidden />{formatMinutes(minutes)}</span>
-      <span className={chip}><BarChart3 size={15} aria-hidden />{difficulty}</span>
-      {extra && <span className={chip}>{extra}</span>}
-    </div>
+    <p className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${text} text-mute`}>
+      <span className="inline-flex items-center gap-1.5"><Clock size={icon} className="text-leaf" aria-hidden />{formatMinutes(minutes)}</span>
+      <span className="inline-flex items-center gap-1.5"><BarChart3 size={icon} className="text-leaf" aria-hidden />{difficulty}</span>
+      {extra && <span className="inline-flex items-center gap-1.5">{extra}</span>}
+    </p>
   );
 }
 

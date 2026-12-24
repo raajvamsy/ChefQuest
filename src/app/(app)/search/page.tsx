@@ -18,7 +18,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   return (
     <div className="pt-2">
       <div className="flex items-center gap-1">
-        <IconLink href={ingredients.length ? "/pantry" : "/home"} label="Back" className="-ml-3"><ArrowLeft size={24} /></IconLink>
+        <IconLink href={ingredients.length ? "/cook-with" : "/home"} label="Back" className="-ml-3"><ArrowLeft size={24} /></IconLink>
         <div className="flex-1">{ingredients.length ? <h1 className="text-2xl">With {ingredients.join(", ")}</h1> : <SearchBox key={q} defaultValue={q} />}</div>
       </div>
       <Suspense key={q + withParam} fallback={<Loading />}>
@@ -32,7 +32,7 @@ function Loading() {
   return (
     <div className="mt-6" role="status" aria-label="Finding recipes">
       <p className="mb-2 text-sm text-mute">Finding recipes…</p>
-      <div className="space-y-3">{Array.from({ length: 5 }, (_, n) => <RecipeRowSkeleton key={n} />)}</div>
+      <div className="grid gap-3 lg:grid-cols-2">{Array.from({ length: 5 }, (_, n) => <RecipeRowSkeleton key={n} />)}</div>
     </div>
   );
 }
@@ -51,20 +51,20 @@ async function Results({ q, ingredients }: { q: string; ingredients: string[] })
       return (
         <div className="mt-6">
           <p className="rounded-ctl bg-surface p-4 text-base">Searching for new dishes isn’t working right now. These recipes are ready to cook.</p>
-          <ul className="mt-4 space-y-3">{fallback.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+          <ul className="mt-4 grid gap-3 lg:grid-cols-2">{fallback.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
         </div>
       );
     }
     return (
       <EmptyState icon={<SearchX size={28} />} title={`No recipes for “${res.query}”`} body="Try the dish’s other name, or search by a main ingredient like paneer or dal."
-        action={<ButtonLink href="/pantry" variant="secondary" full>Cook with what I have</ButtonLink>} />
+        action={<ButtonLink href="/cook-with" variant="secondary" full>Cook with what I have</ButtonLink>} />
     );
   }
 
   return (
     <div className="mt-5">
       {res.correctedFrom && <p className="mb-2 text-sm text-mute">Showing results for <b className="text-ink">{res.query}</b>. You typed {res.correctedFrom}.</p>}
-      <ul className="space-y-3">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+      <ul className="grid gap-3 lg:grid-cols-2">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
     </div>
   );
 }
