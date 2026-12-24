@@ -194,15 +194,15 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
           <div className="hidden lg:block">
             <p className="mt-5 font-display text-xl font-semibold">{recipe.title}</p>
             <p className="text-sm text-mute">Cooking for {servings}</p>
-            <h2 className="mt-5 font-sans text-sm font-semibold text-mute">Ingredients</h2>
-            <ul className="mt-2 max-h-[calc(100dvh-30rem)] divide-y divide-line overflow-y-auto rounded-tile bg-surface px-4">
+            {step >= 0 && <h2 className="mt-5 font-sans text-sm font-semibold text-mute">Ingredients</h2>}
+            {step >= 0 && <ul className="mt-2 max-h-[calc(100dvh-32rem)] divide-y divide-line overflow-y-auto rounded-tile bg-surface px-4">
               {recipe.ingredients.map((ing, n) => (
                 <li key={n} className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-base">
                   <span className="flex items-center gap-2">{ing.item}{step >= 0 && missing.includes(n) && <span className="rounded-full bg-warn-tint px-2 py-0.5 text-cap font-semibold text-warn">Missing</span>}</span>
                   <b className="shrink-0 tabular">{scaleIngredient(ing, f)}</b>
                 </li>
               ))}
-            </ul>
+            </ul>}
           </div>
         </aside>
 
@@ -238,7 +238,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                     const on = gathered.includes(n);
                     return (
                       <li key={n}>
-                        <button onClick={() => setGathered(on ? gathered.filter((x) => x !== n) : [...gathered, n])} aria-pressed={on}
+                        <button onClick={() => setGathered((g) => (g.includes(n) ? g.filter((x) => x !== n) : [...g, n]))} aria-pressed={on}
                           className={`flex min-h-14 w-full items-center gap-3 rounded-tile border-2 px-4 text-left text-base ${on ? "border-leaf bg-leaf-tint" : "border-transparent bg-white shadow-card"}`}>
                           <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${on ? "border-leaf bg-leaf text-white" : "border-control"}`}>{on && <Check size={14} strokeWidth={3} />}</span>
                           <span className="flex-1">{ing.item}</span>
@@ -279,7 +279,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                     {s.uses.some((n) => missing.includes(n)) && (
                       <p className="mt-2 flex gap-2 rounded-tile bg-warn-tint p-3 text-base text-warn">
                         <CircleAlert size={20} className="mt-0.5 shrink-0" aria-hidden />
-                        <span className="text-ink">You marked {s.uses.filter((n) => missing.includes(n)).map((n) => recipe.ingredients[n].item.split(",")[0].toLowerCase()).join(" and ")} as missing. Leave it out of this step, or use something similar you have.</span>
+                        <span className="text-ink">You marked {s.uses.filter((n) => missing.includes(n)).map((n) => recipe.ingredients[n].item.split(",")[0].toLowerCase()).join(" and ")} as missing. Leave {s.uses.filter((n) => missing.includes(n)).length > 1 ? "them" : "it"} out of this step, or use something similar you have.</span>
                       </p>
                     )}
                   </div>
@@ -305,7 +305,7 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
                       </div>
                     </div>
                     {!t || t.done ? (
-                      <Button full className="mt-4" onClick={() => startTimer(step)} icon={<Play size={20} fill="currentColor" />}>
+                      <Button variant="secondary" full className="mt-4 text-leaf" onClick={() => startTimer(step)} icon={<Play size={20} fill="currentColor" />}>
                         {t?.done ? "Start again" : `Start ${spoken(s.timerSeconds)} timer`}
                       </Button>
                     ) : (
