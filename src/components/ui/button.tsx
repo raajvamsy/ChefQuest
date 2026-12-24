@@ -6,17 +6,17 @@ type Size = "md" | "lg" | "xl";
 
 const base = "inline-flex items-center justify-center gap-2 font-semibold select-none transition-colors disabled:opacity-50 disabled:pointer-events-none active:scale-[.98]";
 const variants: Record<Variant, string> = {
-  primary: "bg-leaf text-white hover:bg-leaf-dark",
-  secondary: "bg-surface text-ink hover:bg-[#e2e8e4]",
+  primary: "bg-leaf text-white shadow-cta hover:bg-leaf-dark",
+  secondary: "bg-surface text-ink hover:bg-surface-2",
   ghost: "text-leaf hover:bg-leaf-tint",
-  light: "bg-white text-night hover:bg-[#f1f5f2]",
-  haldi: "bg-haldi text-ink hover:bg-[#e3a600]",
-  danger: "text-mirchi hover:bg-[#fbeeec]",
+  light: "bg-white text-ink shadow-card hover:bg-surface",
+  haldi: "bg-haldi text-ink hover:brightness-95",
+  danger: "text-mirchi hover:bg-leaf-tint",
 };
 const sizes: Record<Size, string> = {
-  md: "min-h-12 px-4 text-base rounded-ctl",
-  lg: "min-h-14 px-5 text-lg rounded-ctl",
-  xl: "min-h-16 px-6 text-xl rounded-[18px]",
+  md: "min-h-12 px-5 text-base rounded-full",
+  lg: "min-h-14 px-6 text-lg rounded-full",
+  xl: "min-h-16 px-7 text-xl rounded-full",
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "lg", extra = "") {
@@ -44,9 +44,9 @@ export function ButtonLink({ variant = "primary", size = "lg", icon, full, class
 type IconBtnProps = ComponentProps<"button"> & { label: string; tone?: "light" | "dark" | "plain" | "float" };
 const tones = {
   plain: "text-ink hover:bg-surface",
-  light: "bg-surface text-ink hover:bg-[#e2e8e4]",
+  light: "bg-surface text-ink hover:bg-surface-2",
   dark: "bg-night-2 text-white hover:bg-night-line",
-  float: "bg-white text-ink shadow-[0_2px_8px_rgba(0,0,0,.18)]",
+  float: "bg-white/95 text-ink shadow-pop backdrop-blur",
 };
 export function IconButton({ label, tone = "plain", className = "", children, ...rest }: IconBtnProps) {
   return (

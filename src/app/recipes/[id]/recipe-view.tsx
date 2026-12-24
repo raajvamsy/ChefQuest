@@ -2,17 +2,16 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, Play, Plus, ShoppingBasket } from "lucide-react";
+import { ArrowLeft, BarChart3, Bookmark, BookmarkCheck, ChevronDown, Clock, ListOrdered, Play, Plus, ShoppingBasket } from "lucide-react";
 import type { Recipe } from "@/server/recipes";
 import { RecipeImage } from "@/components/recipe-image";
-import { Meta } from "@/components/recipe-card";
 import { DietMark } from "@/components/ui/diet-mark";
 import { Stepper } from "@/components/ui/stepper";
 import { Button, IconButton, ButtonLink } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { addRecipeToList, newCollection, toggleInCollection, toggleSave } from "@/app/actions";
-import { dietLabel, scaleIngredient } from "@/lib/recipe-utils";
+import { dietLabel, formatMinutes, scaleIngredient } from "@/lib/recipe-utils";
 
 type Col = { id: string; name: string; has: boolean };
 const SHOW = 6;
@@ -55,7 +54,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
   return (
     <div className="mx-auto max-w-xl pb-32">
       <div className="relative">
-        <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-64 w-full sm:h-80 sm:rounded-b-card" />
+        <RecipeImage src={recipe.imageUrl} alt={recipe.title} priority className="h-72 w-full sm:h-80" />
         <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
           <IconButton label="Back" tone="float" onClick={() => (history.length > 1 ? router.back() : router.push("/home"))}><ArrowLeft size={24} /></IconButton>
           <IconButton label={saved ? "Saved, tap to remove" : "Save recipe"} aria-pressed={saved} tone="float" onClick={onSave} disabled={pending}>
@@ -64,14 +63,22 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
         </div>
       </div>
 
-      <div className="px-5 pt-5">
+      <div className="relative -mt-7 rounded-t-sheet bg-bg px-5 pt-6">
         <p className="flex items-center gap-2 text-sm text-mute"><DietMark diet={recipe.diet} size={16} />{dietLabel[recipe.diet]}{recipe.cuisine ? `, ${recipe.cuisine}` : ""}</p>
         <h1 className="mt-1.5 text-3xl">{recipe.title}</h1>
-        <div className="mt-2"><Meta size="base" minutes={recipe.timeMinutes} difficulty={recipe.difficulty} extra={ready ? `${recipe.steps.length} steps` : undefined} /></div>
-        {recipe.description && <p className="mt-3 text-base text-mute">{recipe.description}</p>}
+        {recipe.description && <p className="mt-2 text-base text-mute">{recipe.description}</p>}
+        <dl className="mt-5 grid grid-cols-3 gap-2.5">
+          {([[Clock, "Time", formatMinutes(recipe.timeMinutes)], [BarChart3, "Level", recipe.difficulty.charAt(0).toUpperCase() + recipe.difficulty.slice(1)], [ListOrdered, "Steps", ready ? String(recipe.steps.length) : "–"]] as const).map(([Icon, k, v]) => (
+            <div key={k} className="rounded-tile bg-surface px-3 py-3">
+              <Icon size={20} className="text-leaf" aria-hidden />
+              <dt className="mt-1.5 text-cap text-mute">{k}</dt>
+              <dd className="text-base font-bold">{v}</dd>
+            </div>
+          ))}
+        </dl>
 
         {!ready ? (
-          <p className="mt-8 rounded-ctl bg-surface p-4 text-base">The full recipe isn’t ready yet. Check your connection and open it again in a moment.</p>
+          <p className="mt-8 rounded-tile bg-surface p-4 text-base">The full recipe isn’t ready yet. Check your connection and open it again in a moment.</p>
         ) : (
           <>
             <section className="mt-8" aria-labelledby="ing-h">
@@ -80,9 +87,9 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
                 <div className="flex items-center gap-3"><span className="text-base text-mute">Servings</span><Stepper label="Servings" value={servings} onChange={setServings} /></div>
               </div>
               {servings !== recipe.servings && <p className="mt-1 text-right text-sm text-mute">Recipe is written for {recipe.servings}</p>}
-              <ul className="mt-2">
+              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-tile bg-white px-4 shadow-card">
                 {list.map((ing, n) => (
-                  <li key={n} className="flex min-h-12 items-center justify-between gap-4 border-b border-surface py-2 text-base">
+                  <li key={n} className="flex min-h-13 items-center justify-between gap-4 py-2.5 text-base">
                     <span>{ing.item}</span><b className="shrink-0 text-right font-bold tabular">{scaleIngredient(ing, f)}</b>
                   </li>
                 ))}
@@ -99,7 +106,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
               </div>
             </section>
 
-            <details className="group mt-6 border-t border-surface">
+            <details className="group mt-6 rounded-tile bg-surface px-4">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold">
                 Read all {recipe.steps.length} steps first<ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden />
               </summary>
@@ -108,17 +115,17 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
                   <li key={n} className="flex gap-3 text-base"><span className="w-6 shrink-0 font-bold text-leaf tabular">{n + 1}</span><span>{s.text}</span></li>
                 ))}
               </ol>
-              {recipe.tips.length > 0 && <p className="mb-4 rounded-ctl bg-leaf-tint p-4 text-base"><b>Tip: </b>{recipe.tips[0]}</p>}
+              {recipe.tips.length > 0 && <p className="mb-4 rounded-ctl bg-white p-4 text-base"><b>Tip: </b>{recipe.tips[0]}</p>}
             </details>
 
             {recipe.nutrition && (
-              <details className="group border-t border-surface">
+              <details className="group mt-3 rounded-tile bg-surface px-4">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-base font-semibold">
                   Nutrition per serving<ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden />
                 </summary>
                 <dl className="grid grid-cols-4 gap-2 pb-4 text-center">
                   {([["Calories", recipe.nutrition.calories, "kcal"], ["Protein", recipe.nutrition.protein, "g"], ["Carbs", recipe.nutrition.carbs, "g"], ["Fat", recipe.nutrition.fat, "g"]] as const).map(([k, v, u]) => (
-                    <div key={k} className="rounded-ctl bg-surface px-1 py-3"><dt className="text-cap text-mute">{k}</dt><dd className="text-lg font-bold tabular">{Math.round(v)}<span className="text-cap font-medium text-mute"> {u}</span></dd></div>
+                    <div key={k} className="rounded-ctl bg-white px-1 py-3"><dt className="text-cap text-mute">{k}</dt><dd className="text-lg font-bold tabular">{Math.round(v)}<span className="text-cap font-medium text-mute"> {u}</span></dd></div>
                   ))}
                 </dl>
                 <p className="pb-4 text-cap text-mute">Estimates, not medical advice.</p>
@@ -130,7 +137,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
       </div>
 
       {ready && (
-        <div className="safe-b fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 px-5 pt-3 backdrop-blur">
+        <div className="safe-b fixed inset-x-0 bottom-0 z-30 bg-white/95 px-5 pt-3 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur">
           <div className="mx-auto max-w-xl"><ButtonLink href={`${here}/cook?servings=${servings}`} full icon={<Play size={20} fill="currentColor" />}>Start cooking</ButtonLink></div>
         </div>
       )}
@@ -146,7 +153,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
             <li key={c.id}>
               <label className="flex min-h-14 cursor-pointer items-center justify-between gap-3 text-base">
                 {c.name}
-                <input type="checkbox" checked={c.has} className="size-6 accent-[#0f6b45]"
+                <input type="checkbox" checked={c.has} className="size-6 accent-leaf"
                   onChange={(e) => { const v = e.target.checked; setCols(cols.map((x) => (x.id === c.id ? { ...x, has: v } : x))); start(async () => { await toggleInCollection(c.id, recipe.id, v); }); }} />
               </label>
             </li>
@@ -155,7 +162,7 @@ export function RecipeView({ recipe, signedIn, saved: savedInit, collections: co
         <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); const name = newName; start(async () => { const r = await newCollection(name, recipe.id); if (r.ok) { setCols([...cols, { id: String(r.id), name, has: true }]); setNewName(""); } else toast(r.error ?? "Couldn’t create it"); }); }}>
           <label htmlFor="newcol" className="sr-only">New collection name</label>
           <input id="newcol" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="New collection, like Sunday lunch"
-            className="h-12 min-w-0 flex-1 rounded-ctl border-2 border-control px-4 text-base outline-none focus:border-leaf" />
+            className="h-12 min-w-0 flex-1 rounded-full border-2 border-transparent bg-surface px-5 text-base outline-none placeholder:text-mute focus:border-leaf focus:bg-white" />
           <Button type="submit" size="md" variant="secondary" aria-label="Create collection" disabled={!newName.trim()}><Plus size={22} /></Button>
         </form>
         <Link href="/saved" className="mt-4 inline-flex min-h-12 items-center text-base font-semibold text-leaf">Go to Saved</Link>

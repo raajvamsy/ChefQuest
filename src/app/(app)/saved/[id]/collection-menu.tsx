@@ -20,7 +20,7 @@ export function CollectionMenu({ id, name: initial }: { id: string; name: string
           <>
             <form onSubmit={(e) => { e.preventDefault(); start(async () => { await renameCollectionAction(id, name); setOpen(false); router.refresh(); }); }}>
               <label htmlFor="rn" className="text-base font-semibold">Name</label>
-              <input id="rn" value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-14 w-full rounded-ctl border-2 border-control px-4 text-[17px] outline-none focus:border-leaf" />
+              <input id="rn" value={name} onChange={(e) => setName(e.target.value)} className="mt-2 h-14 w-full rounded-full border-2 border-transparent bg-surface px-5 text-[17px] outline-none placeholder:text-mute focus:border-leaf focus:bg-white" />
               <Button type="submit" full className="mt-4" disabled={!name.trim() || pending}>Save name</Button>
             </form>
             <Button variant="danger" full className="mt-3" onClick={() => setConfirm(true)}>Delete collection</Button>

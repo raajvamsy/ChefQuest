@@ -58,7 +58,7 @@ export default async function Landing() {
             <p className="mt-1 font-display text-2xl font-semibold leading-snug">Add the onions and fry until deep golden brown.</p>
             <div className="mt-5 flex items-center justify-between rounded-card bg-night-2 p-4">
               <div><p className="text-sm text-night-mute">Fry the onions</p><p className="font-display text-4xl font-bold tabular">10:00</p></div>
-              <span className="rounded-ctl bg-haldi px-4 py-3 font-semibold text-ink">Start timer</span>
+              <span className="rounded-full bg-haldi px-5 py-3 font-semibold text-ink">Start timer</span>
             </div>
           </div>
           <div>

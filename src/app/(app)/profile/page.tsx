@@ -33,7 +33,7 @@ export default async function Profile() {
               <p className="mt-1 text-base text-mute">{week.meals} {week.meals === 1 ? "meal" : "meals"} cooked in the last 7 days</p>
               <dl className="mt-3 grid grid-cols-2 gap-3">
                 {([["Calories", week.calories, "kcal"], ["Protein", week.protein, "g"], ["Carbs", week.carbs, "g"], ["Fat", week.fat, "g"]] as const).map(([k, v, u]) => (
-                  <div key={k} className="rounded-ctl bg-surface p-4"><dt className="text-sm text-mute">{k}</dt><dd className="mt-1 text-2xl font-bold tabular">{Math.round(v)}<span className="text-sm font-medium text-mute"> {u}</span></dd></div>
+                  <div key={k} className="rounded-tile bg-surface p-4"><dt className="text-sm text-mute">{k}</dt><dd className="mt-1 text-2xl font-bold tabular">{Math.round(v)}<span className="text-sm font-medium text-mute"> {u}</span></dd></div>
                 ))}
               </dl>
               <p className="mt-2 text-cap text-mute">From the servings you logged when you finished cooking. Estimates only.</p>
@@ -44,7 +44,7 @@ export default async function Profile() {
 
       <section className="mt-8" aria-labelledby="prefs">
         <h2 id="prefs" className="text-xl">Your cooking</h2>
-        <Link href="/onboarding?edit=1&next=/profile" className="mt-2 flex min-h-16 items-center gap-4 rounded-ctl border-[1.5px] border-line px-4 py-3 hover:bg-surface">
+        <Link href="/onboarding?edit=1&next=/profile" className="mt-2 flex min-h-16 items-center gap-4 rounded-tile bg-white px-4 py-3 shadow-card hover:shadow-pop">
           <span className="flex-1 space-y-1 text-base">
             <span className="flex items-center gap-2">{prefs.diet ? <><DietMark diet={prefs.diet} size={16} />{dietLabel[prefs.diet]}</> : "What you eat: not set"}</span>
             <span className="block text-sm text-mute">{[prefs.cuisines.slice(0, 3).join(", "), prefs.skill ? skillLabel[prefs.skill] : ""].filter(Boolean).join(". ") || "Cuisines and experience: not set"}</span>

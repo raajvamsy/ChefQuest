@@ -22,7 +22,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <Link href="/" className="font-display text-2xl font-bold">Chef<span className="text-leaf">Quest</span></Link>
       <h1 className="mt-8 text-3xl">Sign in to keep your recipes</h1>
       <p className="mt-2 text-base text-mute">Save dishes, build grocery lists and see what you cooked this week.</p>
-      {sp.error && <p role="alert" className="mt-6 rounded-ctl bg-[#fbeeec] p-4 text-base text-mirchi">{ERRORS[sp.error] ?? "Sign-in didn’t work. Try again."}</p>}
+      {sp.error && <p role="alert" className="mt-6 rounded-ctl bg-leaf-tint p-4 text-base text-mirchi">{ERRORS[sp.error] ?? "Sign-in didn’t work. Try again."}</p>}
       <div className="mt-8 space-y-3">
         {googleConfigured() && (
           <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className={buttonClass("secondary", "lg", "w-full border-[1.5px] border-control !bg-white")}>

@@ -21,10 +21,10 @@ export function GroceryList({ items }: { items: Item[] }) {
 
   const qty = (i: Item) => (i.amount != null ? `${formatAmount(i.amount)}${i.unit ? ` ${i.unit}` : ""}` : i.note ?? "");
   const row = (i: Item) => (
-    <li key={i.id} className="flex items-center gap-1 border-b border-surface">
+    <li key={i.id} className="flex items-center gap-1 pl-4 pr-1">
       <button role="checkbox" aria-checked={i.checked} onClick={() => start(async () => { setOptimistic({ id: i.id, checked: !i.checked }); await checkGrocery(i.id, !i.checked); })}
         className="flex min-h-14 flex-1 items-center gap-3 py-2 text-left">
-        <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${i.checked ? "border-leaf bg-leaf text-white" : "border-control"}`}>{i.checked && <Check size={16} strokeWidth={3} />}</span>
+        <span className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${i.checked ? "border-leaf bg-leaf text-white" : "border-control"}`}>{i.checked && <Check size={14} strokeWidth={3} />}</span>
         <span className="min-w-0 flex-1">
           <span className={`block text-base ${i.checked ? "text-mute line-through" : ""}`}>{i.name}</span>
           {i.recipeTitle && !i.checked && <span className="block text-sm text-mute">For {i.recipeTitle}</span>}
@@ -41,8 +41,8 @@ export function GroceryList({ items }: { items: Item[] }) {
       <form className="mt-5 flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = text; setText(""); start(async () => { await addGrocery(t); }); }}>
         <label htmlFor="add" className="sr-only">Add an item</label>
         <input id="add" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add an item, like milk" autoComplete="off"
-          className="h-14 min-w-0 flex-1 rounded-ctl border-2 border-control px-4 text-[17px] outline-none focus:border-leaf" />
-        <Button type="submit" variant="secondary" aria-label="Add item" className="w-14 px-0" disabled={!text.trim()}><Plus size={24} /></Button>
+          className="h-14 min-w-0 flex-1 rounded-full border-2 border-transparent bg-surface px-5 text-[17px] outline-none placeholder:text-mute focus:border-leaf focus:bg-white" />
+        <Button type="submit" aria-label="Add item" className="w-14 shrink-0 px-0!" disabled={!text.trim()}><Plus size={24} /></Button>
       </form>
 
       {list.length === 0 ? (
@@ -54,7 +54,7 @@ export function GroceryList({ items }: { items: Item[] }) {
           {groups.map((g) => (
             <section key={g.aisle} className="mt-5" aria-labelledby={g.aisle}>
               <h2 id={g.aisle} className="font-sans text-sm font-semibold text-mute">{g.aisle}</h2>
-              <ul className="mt-1">{g.items.map(row)}</ul>
+              <ul className="mt-2 divide-y divide-line rounded-tile bg-white shadow-card">{g.items.map(row)}</ul>
             </section>
           ))}
           {done.length > 0 && (
@@ -64,7 +64,7 @@ export function GroceryList({ items }: { items: Item[] }) {
                 <button onClick={() => start(async () => { done.forEach((d) => setOptimistic({ id: d.id, remove: true })); await clearBought(); })}
                   className="min-h-12 px-1 text-base font-semibold text-leaf">Clear {done.length}</button>
               </div>
-              <ul>{done.map(row)}</ul>
+              <ul className="mt-2 divide-y divide-line rounded-tile bg-surface">{done.map(row)}</ul>
             </section>
           )}
           <p className="mt-8 text-sm text-mute">Salt and water are left off. <Link href="/home" className="font-semibold text-leaf underline">Add another recipe</Link></p>

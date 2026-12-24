@@ -22,7 +22,7 @@ export function PantryForm() {
       <form onSubmit={(e) => { e.preventDefault(); add(text); }} className="flex gap-2">
         <label htmlFor="ing" className="sr-only">Ingredient</label>
         <input id="ing" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type an ingredient" autoComplete="off"
-          className="h-14 min-w-0 flex-1 rounded-ctl border-2 border-control px-4 text-[17px] outline-none focus:border-leaf" />
+          className="h-14 min-w-0 flex-1 rounded-full border-2 border-transparent bg-surface px-5 text-[17px] outline-none placeholder:text-mute focus:border-leaf focus:bg-white" />
         <Button type="submit" variant="secondary" aria-label="Add ingredient" className="w-14 px-0"><Plus size={24} /></Button>
       </form>
 
@@ -42,7 +42,7 @@ export function PantryForm() {
       <p className="mt-6 text-sm font-semibold">Quick add</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {suggestions.map((s) => (
-          <button key={s} onClick={() => add(s)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] border-control px-4 text-base hover:bg-surface">
+          <button key={s} onClick={() => add(s)} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface px-4 text-base hover:bg-surface-2">
             <Plus size={16} aria-hidden />{s}
           </button>
         ))}

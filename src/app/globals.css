@@ -1,28 +1,38 @@
 @import "tailwindcss";
 
 /*
-  ChefQuest design tokens (v2)
-  Contrast, measured: ink/bg 16:1, mute/bg 7.3:1, mute/surface 6.6:1, leaf/bg 6.5:1,
-  night-mute/night 9.6:1, haldi/night-2 6.4:1, ink/haldi 8.8:1.
+  ChefQuest design tokens (v3: white and tomato, from Pinterest food app references)
+  Contrast, measured: ink/bg 14.0:1, mute/bg 6.4:1, mute/surface 5.9:1, leaf/bg 4.6:1, white on leaf 4.6:1,
+  night-mute/night 9.3:1, haldi/night 5.1:1, ink on haldi 5.1:1, control/bg 4.0:1.
   Targets: 44px minimum, 48px icon buttons, 56px primary, 64px in cooking mode.
 */
 @theme {
   --color-bg: #ffffff;
-  --color-surface: #eef2ef;
-  --color-line: #d5ddd8; /* dividers only */
-  --color-control: #74847b; /* borders of inputs and options, 3.9:1 on white */
-  --color-ink: #14201a;
-  --color-mute: #4a5951;
-  --color-leaf: #0f6b45;
-  --color-leaf-dark: #0b5538;
-  --color-leaf-tint: #f2f8f4;
-  --color-night: #0c2a1e;
-  --color-night-2: #163d2d;
-  --color-night-line: #2c4d3e;
-  --color-night-mute: #bfd0c6;
-  --color-haldi: #f2b100;
+  --color-surface: #f4f4f8;
+  --color-surface-2: #e9e9f0; /* hover on surface */
+  --color-line: #e6e6ec; /* dividers only */
+  --color-control: #7c7f8a; /* borders of inputs and options, 4:1 on white */
+  --color-ink: #272d2f;
+  --color-mute: #5a5f66;
+  --color-leaf: #cf4520; /* tomato, deepened from #fe724c so white text passes */
+  --color-leaf-dark: #ad3815;
+  --color-leaf-tint: #fff3ee;
+  --color-night: #272d2f;
+  --color-night-2: #2f3538;
+  --color-night-line: #4a5356;
+  --color-night-mute: #cfd3d6;
+  --color-haldi: #fe724c; /* tomato on dark, with ink text */
   --color-mirchi: #a52a1e;
   --color-egg: #b26a00;
+  --color-veg: #1a7444; /* FSSAI veg mark, always green */
+  --color-good: #1a6b3f;
+  --color-good-tint: #edf7f0;
+  --color-warn: #8a4b00;
+  --color-warn-tint: #fff4e5;
+
+  --shadow-card: 0 1px 2px rgb(39 45 47 / 0.05), 0 6px 20px -4px rgb(39 45 47 / 0.10);
+  --shadow-pop: 0 10px 30px -6px rgb(39 45 47 / 0.22);
+  --shadow-cta: 0 8px 18px -8px rgb(207 69 32 / 0.65);
 
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif;
   --font-display: var(--font-baloo), var(--font-figtree), ui-sans-serif, system-ui, "Noto Sans Telugu", sans-serif;
@@ -40,7 +50,8 @@
   --text-timer: 40px; --text-timer--line-height: 1;
 
   --radius-ctl: 16px;
-  --radius-card: 20px;
+  --radius-tile: 18px;
+  --radius-card: 24px;
   --radius-sheet: 28px;
 }
 
@@ -54,5 +65,5 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 700; lette
 .safe-b { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @keyframes cq-shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
-.skeleton { background: linear-gradient(90deg, #eef2ef 0, #e2e8e4 50%, #eef2ef 100%); background-size: 400px 100%; animation: cq-shimmer 1.2s linear infinite; }
-dialog::backdrop { background: rgb(12 42 30 / 0.45); }
+.skeleton { background: linear-gradient(90deg, #f4f4f8 0, #e9e9f0 50%, #f4f4f8 100%); background-size: 400px 100%; animation: cq-shimmer 1.2s linear infinite; }
+dialog::backdrop { background: rgb(39 45 47 / 0.45); }

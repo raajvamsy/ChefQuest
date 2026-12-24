@@ -46,7 +46,7 @@ export function Onboarding({ initial, next, editing }: { initial: Prefs; next: s
       <div className="flex items-center gap-2">
         {q > 0 ? <button aria-label="Back" onClick={() => setQ(q - 1)} className="-ml-3 grid size-12 place-items-center rounded-full hover:bg-surface"><ArrowLeft size={24} /></button> : <span className="size-12 -ml-3" />}
         <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={q + 1} aria-label={`Question ${q + 1} of 3`}>
-          {steps.map((_, n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= q ? "bg-leaf" : "bg-surface"}`} />)}
+          {steps.map((_, n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= q ? "bg-leaf" : "bg-line"}`} />)}
         </div>
         <button onClick={() => (editing ? router.back() : finish())} className="min-h-12 px-3 text-base font-semibold text-leaf">{editing ? "Cancel" : "Skip"}</button>
       </div>
@@ -59,7 +59,7 @@ export function Onboarding({ initial, next, editing }: { initial: Prefs; next: s
           <div role="radiogroup" aria-label="What you eat" className="space-y-3">
             {DIETS.map((o) => (
               <button key={o.v} role="radio" aria-checked={diet === o.v} onClick={() => setDiet(o.v)}
-                className={`flex min-h-19 w-full items-center gap-4 rounded-[18px] px-4 py-3 text-left ${diet === o.v ? "border-2 border-leaf bg-leaf-tint" : "border-[1.5px] border-control"}`}>
+                className={`flex min-h-19 w-full items-center gap-4 rounded-tile px-4 py-3 text-left ${diet === o.v ? "border-2 border-leaf bg-leaf-tint" : "border-2 border-transparent bg-white shadow-card"}`}>
                 <DietMark diet={o.v} />
                 <span className="flex-1"><b className="block text-lg font-semibold">{o.t}</b><span className="text-sm text-mute">{o.d}</span></span>
                 <span className={`size-6 shrink-0 rounded-full ${diet === o.v ? "border-[7px] border-leaf" : "border-2 border-control"}`} aria-hidden />
@@ -73,7 +73,7 @@ export function Onboarding({ initial, next, editing }: { initial: Prefs; next: s
               const on = cuisines.includes(c);
               return (
                 <button key={c} aria-pressed={on} onClick={() => setCuisines(on ? cuisines.filter((x) => x !== c) : [...cuisines, c])}
-                  className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium ${on ? "bg-leaf text-white" : "border-[1.5px] border-control"}`}>
+                  className={`inline-flex min-h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium ${on ? "bg-leaf text-white shadow-cta" : "bg-surface hover:bg-surface-2"}`}>
                   {on && <Check size={18} aria-hidden />}{c}
                 </button>
               );
@@ -84,7 +84,7 @@ export function Onboarding({ initial, next, editing }: { initial: Prefs; next: s
           <div role="radiogroup" aria-label="Cooking experience" className="space-y-3">
             {SKILLS.map((o) => (
               <button key={o.v} role="radio" aria-checked={skill === o.v} onClick={() => setSkill(o.v)}
-                className={`flex min-h-19 w-full items-center gap-4 rounded-[18px] px-4 py-3 text-left ${skill === o.v ? "border-2 border-leaf bg-leaf-tint" : "border-[1.5px] border-control"}`}>
+                className={`flex min-h-19 w-full items-center gap-4 rounded-tile px-4 py-3 text-left ${skill === o.v ? "border-2 border-leaf bg-leaf-tint" : "border-2 border-transparent bg-white shadow-card"}`}>
                 <span className="flex-1"><b className="block text-lg font-semibold">{o.t}</b><span className="text-sm text-mute">{o.d}</span></span>
                 <span className={`size-6 shrink-0 rounded-full ${skill === o.v ? "border-[7px] border-leaf" : "border-2 border-control"}`} aria-hidden />
               </button>

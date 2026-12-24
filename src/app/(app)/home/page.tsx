@@ -38,14 +38,14 @@ export default async function Home() {
 
       {active ? (
         <Link href={`/recipes/${active.s.recipeId}/cook?resume=${active.s.id}`}
-          className="mt-5 flex min-h-16 items-center gap-4 rounded-ctl bg-night px-4 py-3 text-white">
+          className="mt-5 flex min-h-16 items-center gap-4 rounded-card bg-night px-4 py-3.5 text-white shadow-pop">
           <RotateCcw size={26} className="shrink-0 text-haldi" aria-hidden />
           <span className="flex-1"><b className="block text-base font-semibold">Continue cooking</b>
             <span className="text-sm text-night-mute">{active.title}, step {active.s.currentStep + 1} of {active.stepCount}</span></span>
           <ChevronRight className="text-night-mute" aria-hidden />
         </Link>
       ) : (
-        <Link href="/pantry" className="mt-5 flex min-h-16 items-center gap-4 rounded-ctl bg-surface px-4 py-3 hover:bg-[#e2e8e4]">
+        <Link href="/pantry" className="mt-5 flex min-h-16 items-center gap-4 rounded-card bg-surface px-4 py-3 hover:bg-surface-2">
           <Refrigerator size={28} className="shrink-0 text-leaf" aria-hidden />
           <span className="flex-1"><b className="block text-base font-semibold">Cook with what I have</b>
             <span className="text-sm text-mute">Tell me your ingredients</span></span>

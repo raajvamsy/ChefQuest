@@ -1,11 +1,12 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Camera, Check, List, Loader2, Pause, Play, RotateCcw, Sun, SunDim, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Bell, Camera, Check, List, Loader2, Pause, Play, RotateCcw, Sun, SunDim, X } from "lucide-react";
 import type { Recipe } from "@/server/recipes";
 import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { RecipeImage } from "@/components/recipe-image";
 import { finishCooking, saveStep, startCooking } from "@/app/actions";
 import { scaleIngredient } from "@/lib/recipe-utils";
 
@@ -164,151 +165,169 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
   const s = step >= 0 && step < total ? recipe.steps[step] : null;
   const t = s ? timers[step] : undefined;
 
+  const stepLabel = step < 0 ? "Get ready" : step >= total ? "Done" : `Step ${step + 1} of ${total}`;
+  const ring = t && s?.timerSeconds ? 1 - leftOf(t) / (t.total || s.timerSeconds) : 0;
+
   return (
-    <div className="on-dark min-h-dvh bg-night text-white">
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col pt-[max(8px,env(safe-area-inset-top))]">
-        <header className="flex items-center px-1">
-          <button aria-label="Stop cooking" onClick={() => setSheet("exit")} className="grid size-12 place-items-center rounded-full hover:bg-night-2"><X size={26} /></button>
-          <div className="flex-1 text-center">
-            <p className="text-base font-semibold leading-tight">{recipe.title}</p>
-            <p className="text-sm text-night-mute">{step < 0 ? "Get ready" : step >= total ? "Done" : `Step ${step + 1} of ${total}`}</p>
+    <div className="min-h-dvh bg-bg text-ink">
+      <div className="mx-auto flex min-h-dvh max-w-xl flex-col">
+        <div className="relative">
+          <RecipeImage src={recipe.imageUrl} alt="" className="h-44 w-full" priority />
+          <div className="absolute inset-x-4 top-[max(12px,env(safe-area-inset-top))] flex justify-between">
+            <IconButton label="Stop cooking" tone="float" onClick={() => setSheet("exit")}><X size={24} /></IconButton>
+            <IconButton label="All ingredients" tone="float" onClick={() => setSheet("ingredients")}><List size={24} /></IconButton>
           </div>
-          <button aria-label="All ingredients" onClick={() => setSheet("ingredients")} className="grid size-12 place-items-center rounded-full hover:bg-night-2"><List size={26} /></button>
-        </header>
-        <div className="flex gap-1.5 px-5 pt-3" aria-hidden>
-          {recipe.steps.map((_, n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n < step ? "bg-[#7fb89a]" : n === step ? "bg-white" : "bg-[#5a8371]"}`} />)}
         </div>
 
-        {alert && (
-          <div role="alert" className="mx-5 mt-4 flex items-center gap-3 rounded-ctl bg-haldi px-4 py-2 text-ink">
-            <b className="flex-1 text-base">{alert}</b>
-            <button onClick={() => setAlert(null)} className="min-h-11 px-2 font-semibold">OK</button>
-          </div>
-        )}
+        <div className="relative -mt-7 flex-1 rounded-t-sheet bg-bg px-5 pb-44 pt-5">
+          <p className="text-center text-sm font-semibold text-mute">{recipe.title}</p>
+          <h1 className="sr-only">{stepLabel}</h1>
+          <ol className="mt-3 flex justify-center gap-1.5 overflow-x-auto pb-1" aria-label={stepLabel}>
+            {recipe.steps.map((_, n) => (
+              <li key={n} aria-current={n === step ? "step" : undefined}
+                className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold tabular ${n < step ? "bg-leaf-tint text-leaf" : n === step ? "bg-leaf text-white shadow-cta" : "border-[1.5px] border-line text-mute"}`}>
+                {n < step ? <Check size={16} strokeWidth={3} aria-hidden /> : n + 1}
+              </li>
+            ))}
+          </ol>
 
-        <main className="flex-1 px-5 pb-40">
-          {step < 0 && (
-            <section className="pt-7">
-              <h1 className="text-3xl">Get ready</h1>
-              <p className="mt-2 text-base text-night-mute">Put these out before you start. Tap each one as you go. Cooking for {servings}.</p>
-              <ul className="mt-5 space-y-2">
-                {recipe.ingredients.map((ing, n) => {
-                  const on = gathered.includes(n);
-                  return (
-                    <li key={n}>
-                      <button onClick={() => setGathered(on ? gathered.filter((x) => x !== n) : [...gathered, n])} aria-pressed={on}
-                        className={`flex min-h-14 w-full items-center gap-3 rounded-ctl px-4 text-left text-base ${on ? "bg-night-2 text-night-mute" : "bg-night-2"}`}>
-                        <span className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${on ? "border-[#7fb89a] bg-[#7fb89a] text-night" : "border-night-mute"}`}>{on && <Check size={16} strokeWidth={3} />}</span>
-                        <span className={`flex-1 ${on ? "line-through" : ""}`}>{ing.item}</span>
-                        <b className="font-bold text-haldi tabular">{scaleIngredient(ing, f)}</b>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {recipe.equipment.length > 0 && <p className="mt-5 text-base text-night-mute">You’ll also need: {recipe.equipment.join(", ")}.</p>}
-            </section>
+          {alert && (
+            <div role="alert" className="mt-4 flex items-center gap-3 rounded-tile bg-ink px-4 py-2 text-white shadow-pop">
+              <Bell size={20} className="text-haldi" aria-hidden />
+              <b className="flex-1 text-base">{alert}</b>
+              <button onClick={() => setAlert(null)} className="min-h-11 px-2 font-semibold text-haldi">OK</button>
+            </div>
           )}
 
-          {s && (
-            <section className="pt-7" aria-live="polite">
-              <p className="text-base font-bold text-haldi">Step {step + 1}</p>
-              <p className="mt-2 font-display text-step font-semibold">{s.text}</p>
+          <main>
+            {step < 0 && (
+              <section className="pt-6">
+                <h2 className="text-3xl">Get ready</h2>
+                <p className="mt-2 text-base text-mute">Put these out before you start. Tap each one as you go. Cooking for {servings}.</p>
+                <ul className="mt-5 space-y-2.5">
+                  {recipe.ingredients.map((ing, n) => {
+                    const on = gathered.includes(n);
+                    return (
+                      <li key={n}>
+                        <button onClick={() => setGathered(on ? gathered.filter((x) => x !== n) : [...gathered, n])} aria-pressed={on}
+                          className={`flex min-h-14 w-full items-center gap-3 rounded-tile px-4 text-left text-base ${on ? "bg-surface text-mute" : "bg-white shadow-card"}`}>
+                          <span className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${on ? "border-leaf bg-leaf text-white" : "border-control"}`}>{on && <Check size={14} strokeWidth={3} />}</span>
+                          <span className={`flex-1 ${on ? "line-through" : ""}`}>{ing.item}</span>
+                          <b className="font-bold tabular">{scaleIngredient(ing, f)}</b>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {recipe.equipment.length > 0 && <p className="mt-5 text-base text-mute">You’ll also need: {recipe.equipment.join(", ")}.</p>}
+              </section>
+            )}
 
-              {s.uses && s.uses.length > 0 && (
-                <div className="mt-6">
-                  <h2 className="font-sans text-sm font-semibold text-night-mute">You need</h2>
-                  <ul className="mt-2 flex flex-wrap gap-2">
-                    {s.uses.filter((n) => recipe.ingredients[n]).map((n) => {
-                      const ing = recipe.ingredients[n];
-                      return <li key={n} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-night-2 px-3.5 text-base"><b className="text-haldi">{scaleIngredient(ing, f)}</b>{ing.item}</li>;
-                    })}
-                  </ul>
-                </div>
-              )}
+            {s && (
+              <section className="pt-6" aria-live="polite">
+                <p className="text-sm font-bold text-leaf">{stepLabel}</p>
+                <p className="mt-1.5 font-display text-step font-semibold">{s.text}</p>
 
-              {s.timerSeconds ? (
-                <div className="mt-6 flex items-center gap-4 rounded-card bg-night-2 p-4">
-                  <div className="flex-1">
-                    <p className="text-sm text-night-mute">{s.timerLabel || "Timer"}</p>
-                    <p className="font-display text-timer font-bold tabular" role="timer" aria-live="off">{fmt(t ? leftOf(t) : s.timerSeconds)}</p>
-                    {t?.done && <p className="text-sm font-semibold text-haldi">Time’s up</p>}
+                {s.uses && s.uses.length > 0 && (
+                  <div className="mt-6">
+                    <h2 className="font-sans text-sm font-semibold text-mute">You need</h2>
+                    <ul className="mt-2 divide-y divide-line rounded-tile bg-surface px-4">
+                      {s.uses.filter((n) => recipe.ingredients[n]).map((n) => {
+                        const ing = recipe.ingredients[n];
+                        return <li key={n} className="flex min-h-12 items-center justify-between gap-3 py-2 text-base"><span>{ing.item}</span><b className="tabular">{scaleIngredient(ing, f)}</b></li>;
+                      })}
+                    </ul>
                   </div>
-                  {!t || t.done ? (
-                    <Button variant="haldi" onClick={() => startTimer(step)} icon={<Play size={18} fill="currentColor" />}>{t?.done ? "Again" : "Start timer"}</Button>
-                  ) : t.endsAt ? (
-                    <div className="flex gap-2">
-                      <button onClick={() => addMinute(step)} className="min-h-14 rounded-ctl bg-night-line px-3 text-base font-semibold">+1 min</button>
-                      <Button variant="haldi" onClick={() => pauseTimer(step)} icon={<Pause size={18} fill="currentColor" />}>Pause</Button>
-                    </div>
-                  ) : (
-                    <div className="flex gap-2">
-                      <button aria-label="Reset timer" onClick={() => resetTimer(step)} className="grid size-14 place-items-center rounded-ctl bg-night-line"><RotateCcw size={22} /></button>
-                      <Button variant="haldi" onClick={() => startTimer(step)} icon={<Play size={18} fill="currentColor" />}>Resume</Button>
-                    </div>
-                  )}
-                </div>
-              ) : null}
+                )}
 
-              {s.visualCheck && (
-                <div className="mt-4">
-                  <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" id="photo" onChange={(e) => onPhoto(e.target.files?.[0])} />
-                  <label htmlFor="photo" className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-ctl px-1 text-base font-semibold">
-                    {checking ? <Loader2 size={22} className="animate-spin text-haldi" /> : <Camera size={22} className="text-haldi" />}
-                    {checking ? "Checking your photo…" : "Not sure? Check with a photo"}
-                  </label>
-                  {check && (
-                    <div className={`mt-2 rounded-ctl p-4 text-base ${"error" in check ? "bg-night-2" : check.verdict === "looks-good" ? "bg-[#1f5c40]" : "bg-[#4a3a12]"}`}>
-                      {"error" in check ? check.error : (<><b className="block">{check.verdict === "looks-good" ? "Looks right" : check.verdict === "not-yet" ? "Not quite yet" : "I can’t tell from this photo"}</b>{check.message}</>)}
+                {s.timerSeconds ? (
+                  <div className="mt-4 flex items-center gap-4 rounded-card bg-white p-4 shadow-card">
+                    <div className="relative grid size-20 shrink-0 place-items-center">
+                      <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
+                        <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" className="stroke-surface" />
+                        <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-leaf" strokeDasharray={220} strokeDashoffset={220 * (1 - ring)} />
+                      </svg>
+                      {!t || t.done ? (
+                        <button aria-label={t?.done ? "Start the timer again" : "Start timer"} onClick={() => startTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={24} fill="currentColor" /></button>
+                      ) : t.endsAt ? (
+                        <button aria-label="Pause timer" onClick={() => pauseTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Pause size={24} fill="currentColor" /></button>
+                      ) : (
+                        <button aria-label="Resume timer" onClick={() => startTimer(step)} className="grid size-14 place-items-center rounded-full bg-leaf text-white shadow-cta"><Play size={24} fill="currentColor" /></button>
+                      )}
                     </div>
-                  )}
-                </div>
-              )}
-            </section>
-          )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-mute">{t?.done ? "Time’s up" : s.timerLabel || "Timer"}</p>
+                      <p className="font-display text-timer font-bold tabular" role="timer" aria-live="off">{fmt(t ? leftOf(t) : s.timerSeconds)}</p>
+                      {t && !t.done && (
+                        <div className="mt-1 flex gap-2">
+                          <button onClick={() => addMinute(step)} className="min-h-10 rounded-full bg-surface px-3.5 text-sm font-semibold hover:bg-surface-2">+1 min</button>
+                          {!t.endsAt && <button onClick={() => resetTimer(step)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-surface px-3.5 text-sm font-semibold hover:bg-surface-2"><RotateCcw size={15} aria-hidden />Reset</button>}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : null}
 
-          {step >= total && (
-            <section className="pt-10 text-center">
-              <div className="mx-auto grid size-20 place-items-center rounded-full bg-haldi text-ink"><Check size={40} strokeWidth={3} /></div>
-              <h1 className="mt-5 text-3xl">Enjoy your {recipe.title.toLowerCase()}</h1>
-              {signedIn && recipe.nutrition ? (
-                <>
-                  <p className="mt-3 text-base text-night-mute">How many servings did you eat? This adds it to your week in Profile.</p>
-                  <div className="mt-5 flex justify-center rounded-ctl"><div className="rounded-ctl bg-white text-ink"><Stepper label="Servings eaten" value={eaten} onChange={setEaten} max={servings} /></div></div>
-                </>
-              ) : <p className="mt-3 text-base text-night-mute">Nice work. Sign in next time to keep a history of what you cook.</p>}
-            </section>
-          )}
-        </main>
+                {s.visualCheck && (
+                  <div className="mt-4">
+                    <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" id="photo" onChange={(e) => onPhoto(e.target.files?.[0])} />
+                    <label htmlFor="photo" className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-line px-4 text-base font-semibold hover:bg-surface">
+                      {checking ? <Loader2 size={20} className="animate-spin text-leaf" /> : <Camera size={20} className="text-leaf" />}
+                      {checking ? "Checking your photo…" : "Not sure? Check with a photo"}
+                    </label>
+                    {check && (
+                      <div className={`mt-3 rounded-tile p-4 text-base ${"error" in check ? "bg-surface" : check.verdict === "looks-good" ? "bg-good-tint text-good" : "bg-warn-tint text-warn"}`}>
+                        {"error" in check ? check.error : (<><b className="block">{check.verdict === "looks-good" ? "Looks right" : check.verdict === "not-yet" ? "Not quite yet" : "I can’t tell from this photo"}</b><span className="text-ink">{check.message}</span></>)}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
 
-        <footer className="safe-b fixed inset-x-0 bottom-0 bg-gradient-to-t from-night from-70% to-transparent pt-6">
+            {step >= total && (
+              <section className="pt-8 text-center">
+                <div className="mx-auto grid size-20 place-items-center rounded-full bg-leaf text-white shadow-cta"><Check size={40} strokeWidth={3} /></div>
+                <h2 className="mt-5 text-3xl">Enjoy your {recipe.title.toLowerCase()}</h2>
+                {signedIn && recipe.nutrition ? (
+                  <>
+                    <p className="mt-3 text-base text-mute">How many servings did you eat? This adds it to your week in Profile.</p>
+                    <div className="mt-5 flex justify-center"><Stepper label="Servings eaten" value={eaten} onChange={setEaten} max={servings} /></div>
+                  </>
+                ) : <p className="mt-3 text-base text-mute">Nice work. Sign in next time to keep a history of what you cook.</p>}
+              </section>
+            )}
+          </main>
+        </div>
+
+        <footer className="safe-b fixed inset-x-0 bottom-0 bg-white/95 pt-3 shadow-[0_-6px_24px_-8px_rgb(39_45_47/0.14)] backdrop-blur">
           <div className="mx-auto max-w-xl px-5">
             {running.length > 0 && (
               <div className="mb-3 flex gap-2 overflow-x-auto" aria-label="Other timers">
                 {running.map((rt) => (
-                  <button key={rt.step} onClick={() => go(rt.step)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-night-2 px-4 text-sm">
+                  <button key={rt.step} onClick={() => go(rt.step)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-ink px-4 text-sm text-white">
                     <span className="size-2 rounded-full bg-haldi" aria-hidden />{rt.label}<b className="tabular">{fmt(leftOf(rt))}</b>
                   </button>
                 ))}
               </div>
             )}
             {awake === "off" ? (
-              <button onClick={requestLock} className="mb-1 flex min-h-11 items-center gap-2 text-cap font-semibold text-haldi"><SunDim size={16} aria-hidden />Screen may turn off. Tap to keep it on.</button>
+              <button onClick={requestLock} className="mb-1 flex min-h-10 items-center gap-2 text-cap font-semibold text-leaf"><SunDim size={16} aria-hidden />Screen may turn off. Tap to keep it on.</button>
             ) : (
-              <p className="mb-2 flex items-center gap-2 text-cap text-night-mute">
+              <p className="mb-2 flex items-center gap-2 text-cap text-mute">
                 <Sun size={16} aria-hidden />{awake === "on" ? "Screen stays on while you cook" : "Your browser may turn the screen off. Tap the screen now and then."}
               </p>
             )}
             <div className="flex gap-3">
               {step > -1 && step < total + 1 && (
-                <button aria-label="Previous step" onClick={() => go(step - 1)} className="grid size-16 shrink-0 place-items-center rounded-[18px] bg-night-2 hover:bg-night-line"><ArrowLeft size={28} /></button>
+                <button aria-label="Previous step" onClick={() => go(step - 1)} className="grid size-16 shrink-0 place-items-center rounded-full bg-surface hover:bg-surface-2"><ArrowLeft size={26} /></button>
               )}
               {step < total ? (
-                <Button variant="light" size="xl" full onClick={() => go(step + 1)} icon={null}>
+                <Button size="xl" full onClick={() => go(step + 1)} icon={null}>
                   {step < 0 ? "Start step 1" : step === total - 1 ? "Finish" : "Next step"}<ArrowRight size={24} aria-hidden />
                 </Button>
               ) : (
-                <Button variant="haldi" size="xl" full disabled={saving} onClick={() => startSave(async () => {
+                <Button size="xl" full disabled={saving} onClick={() => startSave(async () => {
                   if (sessionId) await finishCooking(sessionId, signedIn && recipe.nutrition ? eaten : 0);
                   try { localStorage.removeItem(key); } catch {}
                   router.push(signedIn ? "/profile" : "/home");
@@ -319,21 +338,21 @@ export function CookMode({ recipe, servings, resume, signedIn }: { recipe: Recip
         </footer>
       </div>
 
-      <Sheet dark open={sheet === "ingredients"} onClose={() => setSheet(null)} title={`Ingredients for ${servings}`}>
-        <ul>
+      <Sheet open={sheet === "ingredients"} onClose={() => setSheet(null)} title={`Ingredients for ${servings}`}>
+        <ul className="divide-y divide-line">
           {recipe.ingredients.map((ing, n) => (
-            <li key={n} className="flex min-h-12 items-center justify-between gap-4 border-b border-night-line text-base">
-              <span>{ing.item}</span><b className="text-haldi tabular">{scaleIngredient(ing, f)}</b>
+            <li key={n} className="flex min-h-12 items-center justify-between gap-4 text-base">
+              <span>{ing.item}</span><b className="tabular">{scaleIngredient(ing, f)}</b>
             </li>
           ))}
         </ul>
       </Sheet>
 
-      <Sheet dark open={sheet === "exit"} onClose={() => setSheet(null)} title="Stop cooking?">
-        <p className="text-base text-night-mute">Your place and any running timers will be cleared.</p>
+      <Sheet open={sheet === "exit"} onClose={() => setSheet(null)} title="Stop cooking?">
+        <p className="text-base text-mute">Your place and any running timers will be cleared.</p>
         <div className="mt-6 flex flex-col gap-3">
-          <Button variant="light" full onClick={() => setSheet(null)}>Keep cooking</Button>
-          <Button variant="secondary" full className="!bg-night-2 !text-white" onClick={exit}>Stop cooking</Button>
+          <Button full onClick={() => setSheet(null)}>Keep cooking</Button>
+          <Button variant="secondary" full onClick={exit}>Stop cooking</Button>
         </div>
       </Sheet>
     </div>

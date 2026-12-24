@@ -59,13 +59,13 @@ export function SearchBox({ defaultValue = "", autoFocus }: { defaultValue?: str
   return (
     <form role="search" onSubmit={(e) => { e.preventDefault(); go(q); }}>
       <label htmlFor="q" className="sr-only">Search for a dish</label>
-      <div className="flex h-15 items-center gap-3 rounded-[18px] border-2 border-ink bg-white pl-4 pr-1.5 focus-within:border-leaf">
+      <div className="flex h-14 items-center gap-3 rounded-full border-2 border-transparent bg-surface pl-5 pr-1.5 focus-within:border-leaf focus-within:bg-white">
         <Search size={22} className="shrink-0 text-mute" aria-hidden />
         <input id="q" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={autoFocus} enterKeyHint="search" autoComplete="off"
           placeholder={state === "listening" ? "Listening…" : "Dish name, like pulusu"}
           className="h-full min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-mute" />
         <button type="button" onClick={voice} aria-label={state === "listening" ? "Stop listening" : "Search by voice"} aria-pressed={state === "listening"}
-          className={`grid size-12 shrink-0 place-items-center rounded-[14px] text-white ${state === "listening" ? "bg-mirchi" : "bg-leaf hover:bg-leaf-dark"}`}>
+          className={`grid size-11 shrink-0 place-items-center rounded-full text-white shadow-cta ${state === "listening" ? "bg-mirchi" : "bg-leaf hover:bg-leaf-dark"}`}>
           {state === "working" ? <Loader2 className="animate-spin" size={22} /> : state === "listening" ? <Square size={18} fill="currentColor" /> : <Mic size={22} />}
         </button>
       </div>

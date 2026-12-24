@@ -42,8 +42,8 @@ export default async function Saved() {
                 {cols.map((c) => (
                   <li key={c.id}>
                     <Link href={`/saved/${c.id}`} className="block">
-                      {c.cover ? <RecipeImage src={c.cover} alt="" className="aspect-[4/3] w-full rounded-ctl" />
-                        : <div className="grid aspect-[4/3] place-items-center rounded-ctl bg-surface text-mute"><FolderOpen size={28} aria-hidden /></div>}
+                      {c.cover ? <RecipeImage src={c.cover} alt="" className="aspect-[4/3] w-full rounded-tile" />
+                        : <div className="grid aspect-[4/3] place-items-center rounded-tile bg-surface text-mute"><FolderOpen size={28} aria-hidden /></div>}
                       <p className="mt-2 text-base font-semibold">{c.name}</p>
                       <p className="text-sm text-mute">{c.count} {c.count === 1 ? "recipe" : "recipes"}</p>
                     </Link>
@@ -54,7 +54,7 @@ export default async function Saved() {
           </section>
           <section className="mt-8" aria-labelledby="all">
             <h2 id="all" className="text-xl">All saved</h2>
-            <ul className="mt-2 divide-y divide-surface">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+            <ul className="mt-2 space-y-3">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
           </section>
         </>
       )}

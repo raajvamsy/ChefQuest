@@ -1,9 +1,9 @@
 import type { Diet } from "@/server/db/schema";
 import { dietLabel } from "@/lib/recipe-utils";
 
-/** The Indian food-label marks: green square with a dot (veg), brown square with a triangle (non-veg). Egg uses amber. */
+/** The Indian food-label marks: green square with a dot (veg), red-brown square with a triangle (non-veg). Egg uses amber. */
 export function DietMark({ diet, size = 18, label = false }: { diet: Diet; size?: number; label?: boolean }) {
-  const color = diet === "veg" ? "var(--color-leaf)" : diet === "egg" ? "var(--color-egg)" : "var(--color-mirchi)";
+  const color = diet === "veg" ? "var(--color-veg)" : diet === "egg" ? "var(--color-egg)" : "var(--color-mirchi)";
   const mark = (
     <span
       role={label ? undefined : "img"}

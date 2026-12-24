@@ -32,7 +32,7 @@ function Loading() {
   return (
     <div className="mt-6" role="status" aria-label="Finding recipes">
       <p className="mb-2 text-sm text-mute">Finding recipes…</p>
-      {Array.from({ length: 5 }, (_, n) => <RecipeRowSkeleton key={n} />)}
+      <div className="space-y-3">{Array.from({ length: 5 }, (_, n) => <RecipeRowSkeleton key={n} />)}</div>
     </div>
   );
 }
@@ -51,7 +51,7 @@ async function Results({ q, ingredients }: { q: string; ingredients: string[] })
       return (
         <div className="mt-6">
           <p className="rounded-ctl bg-surface p-4 text-base">Searching for new dishes isn’t working right now. These recipes are ready to cook.</p>
-          <ul className="mt-4 divide-y divide-surface">{fallback.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+          <ul className="mt-4 space-y-3">{fallback.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
         </div>
       );
     }
@@ -64,7 +64,7 @@ async function Results({ q, ingredients }: { q: string; ingredients: string[] })
   return (
     <div className="mt-5">
       {res.correctedFrom && <p className="mb-2 text-sm text-mute">Showing results for <b className="text-ink">{res.query}</b>. You typed {res.correctedFrom}.</p>}
-      <ul className="divide-y divide-surface">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
+      <ul className="space-y-3">{recipes.map((r) => <li key={r.id}><RecipeRow r={r} /></li>)}</ul>
     </div>
   );
 }

@@ -20,7 +20,7 @@ export function NewCollection() {
           <label htmlFor="cname" className="text-base font-semibold">Name</label>
           <input id="cname" value={name} onChange={(e) => { setName(e.target.value); setErr(null); }} placeholder="Weekday dinners" autoFocus
             aria-invalid={Boolean(err)} aria-describedby={err ? "cerr" : undefined}
-            className="mt-2 h-14 w-full rounded-ctl border-2 border-control px-4 text-[17px] outline-none focus:border-leaf" />
+            className="mt-2 h-14 w-full rounded-full border-2 border-transparent bg-surface px-5 text-[17px] outline-none placeholder:text-mute focus:border-leaf focus:bg-white" />
           {err && <p id="cerr" className="mt-2 text-sm text-mirchi">{err}</p>}
           <Button type="submit" full className="mt-5" disabled={!name.trim() || pending}>Create collection</Button>
         </form>

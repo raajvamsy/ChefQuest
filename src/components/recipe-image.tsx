@@ -4,7 +4,7 @@ import { UtensilsCrossed } from "lucide-react";
 export function RecipeImage({ src, alt, className = "", priority }: { src?: string | null; alt: string; className?: string; priority?: boolean }) {
   if (!src) {
     return (
-      <div role="img" aria-label={alt} className={`grid place-items-center bg-[repeating-linear-gradient(135deg,#eef2ef_0_12px,#e6ece8_12px_24px)] text-[#8a9a91] ${className}`}>
+      <div role="img" aria-label={alt} className={`grid place-items-center bg-surface text-control ${className}`}>
         <UtensilsCrossed size={32} aria-hidden />
       </div>
     );
