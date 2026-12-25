@@ -1,65 +1,71 @@
 @import "tailwindcss";
 
+/*
+  ChefQuest design tokens (v3: white and tomato, from Pinterest food app references)
+  Contrast, measured: ink/bg 14.0:1, mute/bg 6.4:1, mute/surface 5.9:1, leaf/bg 4.6:1, white on leaf 4.6:1,
+  night-mute/night 9.3:1, haldi/night 5.1:1, ink on haldi 5.1:1, control/bg 4.0:1.
+  Targets: 44px minimum, 48px icon buttons, 56px primary, 64px in cooking mode.
+*/
 @theme {
-  /* Colors */
-  --color-primary: var(--primary);
-  --color-primary-light: var(--primary-light);
-  --color-primary-dark: var(--primary-dark);
+  --color-bg: #ffffff;
+  --color-surface: #f4f4f8;
+  --color-surface-2: #e9e9f0; /* hover on surface */
+  --color-line: #e6e6ec; /* dividers only */
+  --color-control: #7c7f8a; /* borders of inputs and options, 4:1 on white */
+  --color-ink: #272d2f;
+  --color-mute: #5a5f66;
+  --color-leaf: #cf4520; /* tomato, deepened from #fe724c so white text passes */
+  --color-leaf-dark: #ad3815;
+  --color-leaf-tint: #fff3ee;
+  --color-night: #272d2f;
+  --color-night-2: #2f3538;
+  --color-night-line: #4a5356;
+  --color-night-mute: #cfd3d6;
+  --color-haldi: #fe724c; /* tomato on dark, with ink text */
+  --color-mirchi: #a52a1e;
+  --color-egg: #b26a00;
+  --color-veg: #1a7444; /* FSSAI veg mark, always green */
+  --color-good: #1a6b3f;
+  --color-good-tint: #edf7f0;
+  --color-warn: #8a4b00;
+  --color-warn-tint: #fff4e5;
 
-  --color-secondary-gold: var(--secondary-gold);
-  --color-secondary-orange: var(--secondary-orange);
-  --color-secondary-red: var(--secondary-red);
+  --shadow-card: 0 1px 2px rgb(39 45 47 / 0.05), 0 6px 20px -4px rgb(39 45 47 / 0.10);
+  --shadow-pop: 0 10px 30px -6px rgb(39 45 47 / 0.22);
+  --shadow-cta: 0 8px 18px -8px rgb(207 69 32 / 0.65);
 
-  --color-text-dark: var(--text-dark);
-  --color-text-medium: var(--text-medium);
-  --color-text-light: var(--text-light);
+  --font-sans: var(--font-figtree), var(--font-deva), var(--font-telu), var(--font-taml), var(--font-knda), var(--font-mlym), var(--font-beng), var(--font-gujr), var(--font-guru), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-figtree), var(--font-deva), var(--font-telu), var(--font-taml), var(--font-knda), var(--font-mlym), var(--font-beng), var(--font-gujr), var(--font-guru), ui-sans-serif, system-ui, sans-serif;
 
-  --color-border-gray: var(--border-gray);
-  --color-background-light: var(--background-light);
-  --color-background-muted: var(--background-muted);
+  /* Type scale: 13 / 15 / 17 / 19 / 21 / 26 / 32, cooking step 29, timer 40 */
+  --text-cap: 13px;   --text-cap--line-height: 1.35;
+  --text-sm: 15px;    --text-sm--line-height: 1.4;
+  --text-base: 17px;  --text-base--line-height: 1.5;
+  --text-lg: 19px;    --text-lg--line-height: 1.4;
+  --text-xl: 21px;    --text-xl--line-height: 1.25;
+  --text-2xl: 26px;   --text-2xl--line-height: 1.15;
+  --text-3xl: 32px;   --text-3xl--line-height: 1.1;
+  --text-4xl: 44px;   --text-4xl--line-height: 1.05;
+  --text-step: 29px;  --text-step--line-height: 1.28;
+  --text-timer: 40px; --text-timer--line-height: 1;
 
-  --color-success: var(--success);
-  --color-warning: var(--warning);
-  --color-error: var(--error);
-  --color-info: var(--info);
-
-  /* Border Radius */
-  --radius-button: 14px;
-  --radius-card: 20px;
-  --radius-image: 16px;
-
-  /* Fonts */
-  --font-sans: var(--font-inter);
+  --radius-ctl: 16px;
+  --radius-tile: 18px;
+  --radius-card: 24px;
+  --radius-sheet: 28px;
 }
 
-:root {
-  /* Primary Colors */
-  --primary: #0e4701;
-  --primary-light: #1b6610;
-  --primary-dark: #062b00;
-
-  /* Secondary Colors */
-  --secondary-gold: #f2b705;
-  --secondary-orange: #e57e25;
-  --secondary-red: #d64545;
-
-  /* Neutral Colors */
-  --text-dark: #0a0a0a;
-  --text-medium: #4a4a4a;
-  --text-light: #f4f4f4;
-  --border-gray: #d6d6d6;
-  --background-light: #ffffff;
-  --background-muted: #f2f4f2;
-
-  /* UI Feedback */
-  --success: #2e7d32;
-  --warning: #fbc02d;
-  --error: #d32f2f;
-  --info: #0288d1;
-}
-
-body {
-  background-color: var(--background-light);
-  color: var(--text-dark);
-  font-family: var(--font-inter), sans-serif;
-}
+:root { color-scheme: light; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.01em; }
+:focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; border-radius: 6px; }
+/* Text fields show focus with their own tomato border (or their pill's), so they skip the second ring. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus-visible, textarea:focus-visible { outline: none; }
+.on-dark :focus-visible { outline-color: var(--color-haldi); }
+.tabular { font-variant-numeric: tabular-nums; }
+.safe-b { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@keyframes cq-shimmer { 0% { background-position: -200px 0 } 100% { background-position: 200px 0 } }
+.skeleton { background: linear-gradient(90deg, #f4f4f8 0, #e9e9f0 50%, #f4f4f8 100%); background-size: 400px 100%; animation: cq-shimmer 1.2s linear infinite; }
+dialog::backdrop { background: rgb(39 45 47 / 0.45); }
