@@ -16,7 +16,7 @@ type Timer = { step: number; label: string; total: number; endsAt: number | null
 type Check = { verdict: "looks-good" | "not-yet" | "unsure"; message: string } | { error: string };
 
 const spoken = (s: number) => (s < 60 ? `${s} sec` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} sec` : `${s / 60} min`);
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, Math.round(s % 60))).padStart(2, "0")}`;
+const fmt = (s: number) => { const n = Math.max(0, Math.round(s)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`; };
 
 function beep() {
   try {
@@ -290,7 +290,7 @@ export function CookMode({ recipe, servings, resume, signedIn, photosEnabled = t
                   <div className={`mt-4 rounded-card p-4 ${t && t.endsAt ? "border-2 border-leaf bg-leaf-tint" : "bg-white shadow-card"}`}>
                     <div className="flex items-center gap-4">
                       <div className="relative grid size-20 shrink-0 place-items-center">
-                        <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
+                        <svg viewBox="0 0 80 80" className="pointer-events-none absolute inset-0 -rotate-90" aria-hidden>
                           <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" className={t && t.endsAt ? "stroke-white" : "stroke-surface"} />
                           <circle cx="40" cy="40" r="35" fill="none" strokeWidth="6" strokeLinecap="round" className="stroke-leaf transition-[stroke-dashoffset] duration-500" strokeDasharray={220} strokeDashoffset={220 * (1 - ring)} />
                         </svg>
