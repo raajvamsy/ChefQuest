@@ -25,6 +25,8 @@ const guru = Noto_Sans_Gurmukhi({ weight: "variable", display: "swap", preload: 
 const scripts = [deva, telu, taml, knda, mlym, beng, gujr, guru];
 
 export const metadata: Metadata = {
+  // Share pictures must load from the working address. Change this when chefquest.in points at the site.
+  metadataBase: new URL("https://chef-quest.vercel.app"),
   title: { default: "ChefQuest", template: "%s · ChefQuest" },
   description: "Say a dish or what is in your fridge. ChefQuest gives you the recipe, walks you through each step with timers, and builds your grocery list.",
   applicationName: "ChefQuest",
