@@ -55,6 +55,9 @@
   --radius-sheet: 28px;
 }
 
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 520px));
+
 :root { color-scheme: light; }
 html { -webkit-text-size-adjust: 100%; }
 body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: var(--text-base); line-height: 1.5; }

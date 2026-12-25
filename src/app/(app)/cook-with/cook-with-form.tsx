@@ -5,10 +5,9 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Check, Plus, Search, X } from "lucide-react";
 import { Button, IconButton } from "@/components/ui/button";
 import { DietMark } from "@/components/ui/diet-mark";
-import { DEFAULT_UTENSILS, PANTRY, TIMES, UTENSILS } from "@/lib/pantry";
+import { DEFAULT_UTENSILS, PANTRY, PANTRY_KEY, TIMES, UTENSILS } from "@/lib/pantry";
 
 type Diet = "veg" | "egg" | "non-veg";
-const KEY = "cq-pantry";
 const dietLine = { veg: "Vegetarian recipes only", egg: "Vegetarian and egg recipes", "non-veg": "All recipes" } as const;
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -31,13 +30,13 @@ export function CookWithForm({ diet }: { diet: Diet | null }) {
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      const saved = JSON.parse(localStorage.getItem(PANTRY_KEY) || "null");
       // Restoring from localStorage has to wait until after hydration.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved) { setItems(saved.items ?? []); setTools(saved.tools ?? DEFAULT_UTENSILS); setMinutes(saved.minutes ?? 0); }
     } catch {}
   }, []);
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify({ items, tools, minutes })); } catch {} }, [items, tools, minutes]);
+  useEffect(() => { try { localStorage.setItem(PANTRY_KEY, JSON.stringify({ items, tools, minutes })); } catch {} }, [items, tools, minutes]);
 
   const has = (v: string) => items.some((i) => i.toLowerCase() === v.toLowerCase());
   const toggle = (v: string) => setItems((xs) => (xs.some((i) => i.toLowerCase() === v.toLowerCase()) ? xs.filter((i) => i.toLowerCase() !== v.toLowerCase()) : [...xs, v]));

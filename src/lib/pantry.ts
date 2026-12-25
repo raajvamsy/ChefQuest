@@ -13,3 +13,6 @@ export const DEFAULT_UTENSILS = ["Kadai", "Tawa", "Pressure cooker", "Mixer grin
 export const TIMES = [{ label: "Any time", value: 0 }, { label: "15 min", value: 15 }, { label: "30 min", value: 30 }, { label: "45 min", value: 45 }, { label: "1 hour", value: 60 }];
 
 export const listParam = (v?: string) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+
+/** Where the picked ingredients, utensils and time are kept in the browser. */
+export const PANTRY_KEY = "cq-pantry";
